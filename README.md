@@ -1,6 +1,6 @@
 # Solución Ya
 
-Red social y marketplace de oficios (aire acondicionado, electricistas, piletros, plomeros, técnicos de heladeras y más) para CABA y Zona Norte.
+Red social y marketplace de oficios (aire acondicionado, electricistas, pileteros, plomeros, técnicos de heladeras y más) para CABA y Zona Norte.
 
 - 📋 Plan completo del proyecto: [`docs/PLAN.md`](docs/PLAN.md)
 - 🗄️ Base de datos (Supabase/Postgres): [`supabase/migrations/`](supabase/migrations/)

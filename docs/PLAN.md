@@ -294,7 +294,7 @@ Sin trabajadores no hay clientes. Esta es la tarea número 1 de las semanas 1 a 
 3. **Marketplace, Google Maps, Instagram y avisos clasificados:** contactar uno por uno a quienes ya ofrecen sus servicios.
 4. **Puerta a puerta digital:** escribirle por WhatsApp a quienes tienen carteles en la calle, en camionetas o en volantes.
 5. **Escuelas y cursos técnicos:** de refrigeración, electricidad y gas. Egresados nuevos que buscan clientes.
-6. **Proveedores de cloro y productos de pileta de ZN:** conocen a todos los piletros.
+6. **Proveedores de cloro y productos de pileta de ZN:** conocen a todos los pileteros.
 7. **Referidos de los primeros:** cada trabajador conoce a 5 colegas.
 
 ### Cómo sumarlos sin fricción
