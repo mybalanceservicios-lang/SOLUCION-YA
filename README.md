@@ -1,0 +1,22 @@
+# Solución Ya
+
+Red social y marketplace de oficios (aire acondicionado, electricistas, piletros, plomeros, técnicos de heladeras y más) para CABA y Zona Norte.
+
+- 📋 Plan completo del proyecto: [`docs/PLAN.md`](docs/PLAN.md)
+- 🗄️ Base de datos (Supabase/Postgres): [`supabase/migrations/`](supabase/migrations/)
+
+## Estado
+
+| Parte | Estado |
+|---|---|
+| Plan de producto | ✅ |
+| Esquema de base de datos + seguridad (RLS) | ✅ cargado en Supabase (región São Paulo) |
+| Landing de registro de trabajadores | ⏳ |
+| App (Expo: Android, iOS y web) | ⏳ |
+
+## Base de datos
+
+- **Tablas:** perfiles, oficios, verificación de identidad (DNI + selfie), feed social (posts, likes, comentarios, seguidores), trabajos publicados, postulaciones con presupuesto inicial, chat con filtro anti-contacto, reservas con pago protegido, pagos, reseñas y lista de espera de trabajadores.
+- **Comisión:** 5 % la paga el cliente y 5 % el trabajador. Se configura en la tabla `settings`.
+- **Liberación automática** del pago 72 h después de que el trabajador marca el trabajo como terminado.
+- **El chat oculta** teléfonos, emails, CBU/CVU/alias, links y redes sociales.

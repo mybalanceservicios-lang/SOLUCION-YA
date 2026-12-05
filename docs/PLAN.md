@@ -1,0 +1,314 @@
+# Solución Ya: plan de proyecto
+
+**Lanzamiento:** CABA y Zona Norte (Vicente López, San Isidro, Tigre, San Fernando, San Martín)
+**Fecha del plan:** diciembre 2026 · **Lanzamiento objetivo:** ~15 de enero de 2027 (Google Play, App Store y web)
+
+---
+
+## 1. Qué es
+
+Una app donde los trabajadores de oficios **verificados** muestran su trabajo, publican y reciben pedidos. La gente los contrata y paga **dentro de la app**, con el dinero retenido hasta que el trabajo está terminado (modelo tipo Airbnb).
+
+Fuera de alcance por ahora: **compra y venta de herramientas** (por el riesgo de que se vendan herramientas robadas).
+
+---
+
+## 2. Oficios para el lanzamiento (verano)
+
+| Prioridad | Oficio | Por qué |
+|---|---|---|
+| 1 | **Aire acondicionado** (instalación, carga de gas, service) | Pico absoluto en dic–feb |
+| 1 | **Electricista** | Sobrecargas y cortes por los aires; demanda todo el año |
+| 1 | **Piletero** (mantenimiento, limpieza, bombas, filtros) | Zona Norte está llena de piletas |
+| 1 | **Plomero** | Es la base del modo emergencia |
+| 2 | **Técnico de heladeras y freezers** | Se rompen con el calor y es urgente |
+| 2 | **Jardinero / parquista** | Fuerte en ZN, trabajo recurrente (cliente fijo) |
+| 3 | **Fumigación / control de plagas** | Mosquitos y cucarachas en verano |
+| Después | Albañil, pintor, gasista matriculado, cerrajero, técnico de lavarropas | Para el otoño y para ampliar el modo emergencia |
+
+**Recomendación:** salir con los 4 de prioridad 1 + heladeras. Pocos oficios, pero con muchos trabajadores en cada uno.
+
+---
+
+## 3. Usuarios
+
+- **Trabajador:** perfil verificado, portafolio, publicaciones, postulaciones, cobros.
+- **Cliente:** publica lo que necesita o pide una urgencia, elige, paga y califica.
+- **Admin (vos):** aprobación de verificaciones, disputas, moderación, métricas.
+
+---
+
+## 4. Verificación de identidad (obligatoria para trabajadores)
+
+1. **Foto del DNI** (frente y dorso).
+2. **Selfie con prueba de vida** (mover la cabeza o parpadear) y comparación contra la foto del DNI.
+3. **Validación contra RENAPER** (que el DNI exista y coincida). Se hace con un proveedor que ya tiene la integración: MetaMap, VU, Didit, Veriff o similares. Hay que comparar precio por verificación.
+4. **Opcional, con insignia extra:**
+   - Certificado de antecedentes penales (Registro Nacional de Reincidencia). Lo sube el trabajador. Genera **mucha** confianza porque entra a casas.
+   - Matrícula, cuando aplica (gasistas, electricistas matriculados).
+   - Monotributo activo (para poder facturar).
+
+**Insignias del perfil:** ✅ Identidad verificada · 🛡️ Antecedentes OK · 📜 Matriculado · ⚡ Responde rápido · 🏆 +50 trabajos
+
+> Los datos de DNI y las selfies son datos sensibles (Ley 25.326 de Protección de Datos Personales). Se guardan cifrados, con acceso restringido, y hay que tener una política de privacidad clara.
+
+---
+
+## 5. Cómo se contrata: dos modos
+
+### Modo A: "Publicar un trabajo" (tu idea: feed y postulaciones)
+1. El cliente publica: descripción, fotos o audio, barrio, fecha deseada y presupuesto aproximado (opcional).
+2. La publicación aparece en un **feed para trabajadores**, con filtros por oficio, zona, distancia, fecha y presupuesto.
+3. Los trabajadores **se postulan** con una mini presentación (su perfil funciona como CV), un **presupuesto inicial** y su disponibilidad.
+4. El cliente compara postulaciones (precio, estrellas, insignias, portafolio) y **elige a quién hablarle**.
+5. Chat dentro de la app, presupuesto final y **reserva con pago**.
+
+Sirve para trabajos planificados: instalar un split, cambiar el tablero, poner en marcha la pileta.
+
+### Modo B: "Urgente" (tipo PedidosYa de oficios)
+1. El cliente toca **🚨 Urgente**, elige el oficio ("se me inundó el baño" → plomero) y confirma la ubicación.
+2. Se avisa a los trabajadores **disponibles ahora** dentro de un radio (tienen un botón "Disponible para urgencias").
+3. El primero en aceptar, o el cliente eligiendo entre los 2 o 3 que aceptaron, ve el **precio de visita de urgencia**, que es fijo y más alto.
+4. El cliente paga la visita, sigue al trabajador en el mapa, y en el lugar se cotiza el resto **por la app**.
+
+Sirve para inundaciones, cortes de luz, la heladera que no enfría o el aire que no anda con 38°.
+
+**Las dos formas conviven:** en la pantalla principal del cliente hay dos botones, "Publicar trabajo" y "🚨 Urgente". Recomiendo lanzar primero el **modo A** (más fácil de operar) y sumar el **modo B** cuando haya suficientes trabajadores por zona.
+
+### Publicaciones de los trabajadores (la parte "social")
+- Feed con fotos y videos de **antes y después**, consejos ("¿cada cuánto limpiar el filtro del aire?") y promociones ("service de aire a precio de temporada").
+- Likes, comentarios y seguir trabajadores.
+- Cada publicación lleva a su perfil y a "Contratar".
+
+---
+
+## 6. Pago protegido (modelo Airbnb)
+
+**Flujo:**
+1. El cliente acepta el presupuesto y **paga en la app**.
+2. El dinero queda **retenido**.
+3. El trabajador hace el trabajo y lo marca como "Terminado", con fotos del resultado.
+4. El cliente confirma, o se libera **automáticamente a las 48–72 h** si no hay reclamo.
+5. Se **libera el pago** al trabajador, menos la comisión.
+6. Si hay problema, se abre una **disputa** que revisás vos con las fotos y el chat.
+
+**Casos especiales que hay que resolver:**
+- **Materiales:** muchos trabajos necesitan comprar materiales antes. Se permite un **anticipo para materiales** (por ejemplo, hasta 30–50 %) que se libera al aceptar, y el resto al terminar.
+- **El presupuesto cambia en el lugar:** el trabajador manda un "presupuesto adicional" por la app, el cliente lo aprueba y paga la diferencia.
+- **Cancelaciones:** política clara. Por ejemplo, gratis hasta 24 h antes; después se cobra la visita.
+
+**Comisión (decidida, repartida como Airbnb): 10 % en total**
+- Cliente: **5 %** de "cargo por servicio y protección", que se suma al precio.
+- Trabajador: **5 %**, que se descuenta de lo que cobra.
+- Mercado Pago se lleva aproximadamente un 3 % (varía según en cuántos días se libera la plata: cuantos más días, más barato) → quedan **~7 % netos para Solución Ya**.
+- Hay que confirmar con un contador el IVA sobre la comisión y cómo se factura.
+- Ejemplo: trabajo de $100.000 → el cliente paga $105.000, el trabajador recibe $95.000 y la plataforma se queda con ~$7.000 después de los costos de Mercado Pago.
+
+**Implementación en Argentina (importante):**
+- **No conviene retener la plata en una cuenta propia:** custodiar fondos de terceros puede requerir registrarse como proveedor de servicios de pago (PSP) ante el BCRA.
+- Hay que usar un procesador que ya resuelva esto, como **Mercado Pago Marketplace** (pagos divididos, comisión automática para la plataforma, liberación del dinero). Hay que confirmar con ellos las opciones de retención y liberación diferida. Hay que evaluar alternativas.
+- **Antes de cobrar el primer peso:** consultar a un contador o abogado sobre facturación (monotributo de los trabajadores, cómo factura la plataforma su comisión, ARCA) y términos y condiciones.
+
+---
+
+## 7. Cómo evitar que arreglen por afuera
+
+No se puede evitar al 100 %. Airbnb tampoco lo logra. La estrategia es doble: **dificultarlo** y sobre todo **que convenga quedarse en la app**.
+
+### Barreras (dificultarlo)
+- **Datos de contacto ocultos:** ni el teléfono ni el email se muestran nunca. El chat es interno.
+- **Detector en el chat:** bloquea o tapa teléfonos, emails, CBU/CVU, alias, links de WhatsApp e Instagram, incluso escritos raro ("once cinco cuatro…", "mi ig es…"). Se hace con reglas más un filtro con IA.
+- **Notas de voz transcritas automáticamente** y pasadas por el mismo filtro.
+- **Fotos revisadas:** que no tengan un número escrito en un cartel o una tarjeta.
+- **Sistema de avisos:** 1.º advertencia, 2.º baja en el ranking, 3.º suspensión.
+- **Llamadas con número enmascarado** (fase posterior): si necesitan hablar, llaman desde la app sin ver el número real.
+
+### Incentivos (que convenga quedarse)
+**Para el cliente:**
+- 🛡️ **Pago protegido:** si el trabajo sale mal, no pierde la plata.
+- 🔧 **Garantía de 30 días** en trabajos pagados por la app: si vuelve a fallar, el trabajador vuelve sin cargo, o hay mediación.
+- Historial de trabajos, facturas y recordatorios de mantenimiento.
+- (A futuro) **seguro** por daños durante el trabajo.
+
+**Para el trabajador:**
+- ⭐ **Solo los trabajos por la app suman reseñas, estrellas e insignias.** Su reputación, que es lo que le trae clientes, solo crece adentro.
+- 📈 Mejor posición en las búsquedas cuantos más trabajos completa en la app.
+- 💰 **Cobro asegurado:** no le pasa más que no le paguen o que le "cuelguen" el saldo.
+- Presupuestos en PDF, agenda y clientes recurrentes automáticos.
+
+---
+
+## 8. Reseñas
+
+- Solo las puede dejar el cliente que **pagó un trabajo por la app**.
+- Puntaje por **puntualidad, limpieza, precio y calidad**, más un comentario y fotos.
+- El trabajador también califica al cliente, para tener un registro de clientes problemáticos.
+- El trabajador puede **responder** una reseña públicamente.
+- No se pueden borrar. Solo el admin puede quitarlas por motivos claros (insultos, falsas).
+
+---
+
+## 9. Funciones extra (ordenadas por valor y esfuerzo)
+
+| Función | Valor | Esfuerzo | Cuándo |
+|---|---|---|---|
+| **Reputación portable** (link + QR del perfil para la camioneta y las tarjetas) | Alto: trae clientes nuevos a la app | Bajo | Lanzamiento |
+| **Presupuestos en PDF** con plantilla | Alto para el trabajador | Bajo | Lanzamiento |
+| **Modo urgente** 🚨 | Muy alto, diferencial | Alto | Febrero |
+| **Agenda y recordatorios** ("service del aire cada 6 meses", "pileta semanal") | Alto: genera recurrencia | Medio | Febrero |
+| **Diagnóstico con IA** (foto o código de error → posible falla + qué técnico buscar) | Medio-alto, "efecto wow" | Medio | Marzo |
+
+---
+
+## 10. Cómo gana plata
+
+1. **Comisión con pago protegido**: el ingreso principal (ver sección 6).
+2. **Plan Pro muy económico** para trabajadores, del orden de **USD 3–5 por mes en pesos**, ajustado por inflación:
+   - Aparece más arriba en búsquedas y en el feed.
+   - Postulaciones ilimitadas (el plan gratis tiene, por ejemplo, 10 por mes).
+   - Estadísticas (visitas al perfil, tasa de conversión).
+   - Insignia "Pro".
+   - Comisión un poco más baja.
+3. **Publicidad segmentada**: ferreterías y corralones de la zona, casas de repuestos, marcas de herramientas, distribuidores de cloro y productos de pileta.
+4. **Alianzas**: descuentos en materiales para trabajadores verificados (le sirve al trabajador y atrae comercios).
+
+### ¿Y las descargas de las tiendas?
+- En la práctica, **las descargas no generan ingresos**: Google Play y App Store no pagan por descarga. Solo cobrás si la app es **paga**.
+- **No conviene que sea paga:** una red social necesita muchos usuarios, y una app paga frena las descargas, sobre todo del lado de los clientes. La app es **gratis** y la plata viene de comisiones, plan Pro y publicidad.
+- **Ojo con el plan Pro dentro de la app:**
+  - Apple exige que las **suscripciones digitales** compradas dentro de la app de iPhone se cobren con su sistema (In-App Purchase). Apple se queda con un 15 % (programa para pequeñas empresas) o un 30 %. Google Play tiene una regla parecida.
+  - Opciones: cobrar el Pro con In-App Purchase y absorber ese costo, o venderlo **desde la web** con Mercado Pago, según lo que permitan las reglas vigentes de cada tienda en Argentina.
+  - Hay que revisar esto antes de lanzar el Pro (febrero).
+- **Los pagos de los trabajos NO pagan comisión a las tiendas:** son servicios físicos, como en Uber, Rappi o Airbnb. Se cobran con Mercado Pago sin problema.
+- **Costos de publicar:** Google Play cobra USD 25 una sola vez; Apple cobra USD 99 por año.
+
+---
+
+## 11. Tecnología
+
+| Parte | Elección |
+|---|---|
+| App para **Google Play y App Store** | **React Native + Expo** (una sola base de código para Android, iOS y web). Se compila y se sube a las tiendas con EAS Build/Submit |
+| Backend, base de datos, autenticación, archivos, chat en tiempo real | **Supabase** (Postgres + PostGIS para distancias) |
+| Login | Teléfono con código por SMS/WhatsApp + Google (+ "Iniciar sesión con Apple", que es obligatorio en iOS si se ofrece login social) |
+| Verificación de identidad | Lanzamiento: DNI + selfie con aprobación manual. Después: proveedor con validación RENAPER y prueba de vida |
+| Pagos de trabajos | Mercado Pago Marketplace (a confirmar) |
+| Plan Pro | In-App Purchase (iOS/Android) o web, según las reglas de cada tienda |
+| Notificaciones | Expo Push |
+| Mapas | Google Maps |
+| Filtro del chat e IA de diagnóstico | Reglas + modelo de IA vía API |
+| Perfiles públicos (para Google y para los QR) | La versión web de la misma app de Expo |
+| Panel de admin | Pantallas de admin dentro de la app web (rol `admin`) |
+
+---
+
+## 12. Plan intensivo: lanzamiento ~15 de enero de 2027 (6 semanas)
+
+**Recortes para llegar a la fecha:**
+- **Una sola app Expo** para Android, iOS y web.
+- **Primero sale en Google Play y en la web.** Google Play revisa más rápido. La versión para **App Store** se envía a revisión en paralelo y sale apenas Apple la apruebe; su revisión puede tardar y pedir cambios.
+- **Verificación en el lanzamiento:** DNI frente y dorso + selfie con prueba de vida subidos en la app, con **aprobación manual en el panel de admin**. La validación automática contra RENAPER se conecta cuando esté la cuenta del proveedor, sin frenar el lanzamiento.
+- **Disputas y garantía:** se resuelven a mano desde el admin.
+- **Para después del lanzamiento:** modo urgente, recordatorios, plan Pro e IA.
+
+| Semana | Fechas | Entregable |
+|---|---|---|
+| 1 | 5–11 dic | **Landing + registro de trabajadores online** y salida a buscarlos (meta 100+ para el lanzamiento). Supabase + Expo + esquema base. Abrir cuentas: **Google Play Console, Apple Developer** (la cuenta de Apple puede tardar días en aprobarse), Mercado Pago Developers/Marketplace. Turno con contador o abogado. |
+| 2 | 12–18 dic | Login con teléfono, perfiles de cliente y de trabajador, oficios y zonas, **portafolio**, **verificación DNI + selfie** y panel de admin para aprobar. |
+| 3 | 19–25 dic | **Feed social** de trabajadores (posts, likes, comentarios, seguir), **búsqueda con filtros**, **publicar trabajo**, feed de trabajos y **postulaciones con presupuesto inicial**. |
+| 4 | 26 dic–1 ene | **Chat** (texto, fotos, audio) con **filtro anti-contacto**, notificaciones push, **reseñas** (4 criterios, en las dos direcciones). |
+| 5 | 2–8 ene | **Pago protegido** con Mercado Pago (comisión 5 % + 5 %, retención, liberación a las 72 h, anticipo de materiales), presupuesto en PDF, **link/QR del perfil**. **Envío a prueba cerrada de Google Play y a TestFlight/revisión de Apple.** |
+| 6 | 9–15 ene | **Beta con 20–30 trabajadores y clientes reales**, arreglos, términos y condiciones + política de privacidad (las dos tiendas las exigen), publicación. 🚀 **Lanzamiento ~15/1.** |
+| Post | feb | 🚨 Modo urgente, recordatorios (aire y pileta), plan Pro. |
+| Post | mar+ | IA de diagnóstico, comunidad por oficio, oficios de otoño, anunciantes, llamadas enmascaradas, expansión a otras zonas. |
+
+**Riesgos del plan corto:**
+- La aprobación de Mercado Pago Marketplace, Apple y Google puede demorar. Por eso se piden en la semana 1.
+- Las fiestas caen en el medio.
+
+**Plan B:** si Mercado Pago no está listo el 15/1, se lanza con contratación + chat + reseñas, y el pago protegido (con la comisión) se activa apenas esté.
+
+---
+
+## 13. Métricas para seguir
+
+- Trabajadores verificados por oficio y zona.
+- Publicaciones de trabajo → % que recibe postulaciones → % que se contrata.
+- Tiempo hasta la primera postulación (meta: menos de 1 h).
+- Trabajos pagados por mes y **monto total transaccionado**.
+- % de chats con intentos de pasar el contacto (indica cuánta fuga hay).
+- Clientes que vuelven a contratar.
+- Disputas sobre trabajos (meta: menos del 3 %).
+
+---
+
+## 14. Riesgos y cómo cubrirlos
+
+| Riesgo | Mitigación |
+|---|---|
+| App vacía al lanzar | Semana 1–6: salir a sumar trabajadores desde ya, antes de abrir a clientes |
+| Arreglan por afuera | Sección 7: barreras + incentivos (garantía, reputación solo adentro) |
+| Legal y pagos (retención de fondos) | Usar un procesador habilitado y asesorarse antes de cobrar |
+| Un trabajador causa un problema grave en una casa | Verificación fuerte, antecedentes, reseñas, suspensión, seguro a futuro |
+| Inflación (precios y plan Pro) | Precios en pesos ajustables, plan Pro atado a un valor de referencia |
+| Estacionalidad (aire y pileta solo en verano) | Sumar oficios de invierno después del lanzamiento y aprovechar el mantenimiento recurrente |
+
+---
+
+## 15. Próximos pasos inmediatos (esta semana)
+
+1. ✅ Repositorio creado: `solucion-ya`.
+2. ✅ Nombre: **Solución Ya**.
+3. Crear el proyecto en Supabase y cargar las migraciones de `supabase/migrations/`.
+4. Publicar la **landing de registro de trabajadores** (`landing/`) y salir a buscar los primeros.
+5. Abrir las cuentas de Google Play Console, Apple Developer y Mercado Pago Developers.
+6. Turno con un contador o abogado: comisión, facturación, IVA, términos y condiciones, datos personales.
+
+---
+
+## 16. Cómo atraer a los trabajadores
+
+Sin trabajadores no hay clientes. Esta es la tarea número 1 de las semanas 1 a 6 y se hace **antes** de salir a buscar clientes. Meta: **100+ verificados para el 15/1**, con al menos 20 por oficio de lanzamiento.
+
+### La propuesta para el trabajador (el mensaje)
+> "Más trabajos en tu zona, cobro asegurado y tu reputación en un solo lugar. Gratis."
+
+- **Clientes nuevos sin pagar publicidad:** le llegan trabajos de su zona y de su oficio.
+- **Cobro asegurado:** la plata ya está depositada antes de que vaya; se terminó el "te pago la semana que viene".
+- **Su vidriera profesional:** perfil con fotos de antes y después, estrellas e insignia de verificado. Su link y su QR reemplazan la tarjeta.
+- **Presupuestos en PDF** en 30 segundos, que lo hacen ver más profesional.
+- **Gratis para empezar:** sin cuota y con la comisión más baja del mercado.
+
+### Beneficios de lanzamiento ("Fundadores")
+- **Insignia "Fundador"** para siempre en el perfil de los primeros 100.
+- **0 % de comisión al trabajador durante los primeros 3 meses** (el cliente igual paga su 5 %).
+- **Plan Pro gratis durante 6 meses** cuando salga.
+- **Mejor posición en las búsquedas** durante el lanzamiento.
+- **Referidos:** por cada colega que trae y que se verifica, 1 mes más sin comisión.
+
+### Dónde encontrarlos (CABA y Zona Norte)
+1. **Ferreterías, corralones y casas de repuestos:** de aire acondicionado y refrigeración, productos de pileta, electricidad y sanitarios. Ahí compran todos los días.
+   - Dejar un **cartel con QR** en el mostrador ("¿Sos técnico? Sumate gratis").
+   - Hacer un acuerdo con el dueño: le damos visibilidad como "comercio amigo" en la app.
+2. **Grupos de Facebook y WhatsApp:** de oficios ("Técnicos de aire acondicionado Argentina", "Electricistas matriculados") y de barrios de ZN, donde los vecinos piden recomendaciones.
+3. **Marketplace, Google Maps, Instagram y avisos clasificados:** contactar uno por uno a quienes ya ofrecen sus servicios.
+4. **Puerta a puerta digital:** escribirle por WhatsApp a quienes tienen carteles en la calle, en camionetas o en volantes.
+5. **Escuelas y cursos técnicos:** de refrigeración, electricidad y gas. Egresados nuevos que buscan clientes.
+6. **Proveedores de cloro y productos de pileta de ZN:** conocen a todos los piletros.
+7. **Referidos de los primeros:** cada trabajador conoce a 5 colegas.
+
+### Cómo sumarlos sin fricción
+- **La landing pide solo 4 datos:** nombre, WhatsApp, oficio y zona. Toma 30 segundos.
+- **Seguimiento por WhatsApp en menos de 24 h:** un mensaje humano, un audio corto explicando, y ayuda para armar el perfil.
+- **Alta asistida:** el día del lanzamiento, nosotros les armamos el perfil con sus fotos si lo prefieren.
+- **Verificación simple:** foto del DNI y una selfie desde el celular, explicadas con un video de 30 segundos.
+
+### Contenido para atraerlos
+- Videos cortos en TikTok e Instagram: "Cuánto gana un técnico de aire en verano", "Cómo armar un presupuesto profesional", "Cobrá seguro".
+- Testimonios de los primeros trabajadores apenas tengan trabajos.
+
+### Métricas de captación
+- Registros por día en la landing y de qué canal vienen.
+- % de registrados que completan la verificación (meta: más del 60 %).
+- Trabajadores verificados por oficio y por zona.
+- Tiempo desde el registro hasta el primer trabajo.
