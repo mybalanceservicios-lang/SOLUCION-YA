@@ -1,0 +1,10 @@
+# Netlify publica la landing desde la carpeta landing/
+[build]
+  publish = "landing"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
