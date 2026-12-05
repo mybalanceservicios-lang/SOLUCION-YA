@@ -312,3 +312,31 @@ Sin trabajadores no hay clientes. Esta es la tarea número 1 de las semanas 1 a 
 - % de registrados que completan la verificación (meta: más del 60 %).
 - Trabajadores verificados por oficio y por zona.
 - Tiempo desde el registro hasta el primer trabajo.
+
+---
+
+## 17. Competencia (relevamiento de diciembre 2026)
+
+| Plataforma | Qué es | Modelo de cobro | Estado |
+|---|---|---|---|
+| **Clickie** (Córdoba) | "Uber de oficios" con IA. Técnicos verificados por la empresa y pago dentro de la app | **15 % al profesional + 5–10 % al usuario**. Clickie Pro a USD 15 por mes baja la comisión al 12 % | **Competidor principal.** Ya opera en CABA, GBA, La Plata, Rosario y Mar del Plata. Más de 1.000 profesionales y una ronda ángel de USD 150.000 |
+| **Servidos** | Clasificados de servicios con contacto directo por WhatsApp | Sin comisión | Sin pago protegido ni verificación fuerte |
+| **Hokeear** | Servicios del hogar en Buenos Aires | Precio cerrado + pago seguro | Hay que relevarlo más |
+| **Hogarex, Muovi, Tegu, Yamba, OficiosApp** | Apps nuevas de profesionales verificados | Varía | Chicas o en lanzamiento |
+| **Resolvé Ya** | Urgencias del hogar | Monto fijo, sin porcentaje | — |
+| **HomeSolution** | Directorio clásico | Pago por contacto (lead) | En declive |
+| **IguanaFix** | Fue el líder | Comisión alta | Prácticamente inactivo. Se dice que la comisión espantó a los profesionales |
+| **Zolvers** | Servicio doméstico (limpieza, niñeras) | — | Otro foco |
+| **Mercado Libre Clasificados** | Avisos de servicios | Por aviso | Sin reputación por trabajo ni pago protegido |
+
+### Lo que aprendemos
+- **La comisión importa:** IguanaFix se cayó en parte por cobrar mucho. Clickie le cobra 15 % al trabajador; nosotros **5 %**, tres veces menos. Es el **argumento número 1 para atraer trabajadores**: "Clickie te cobra 15 %, nosotros 5 % (y 0 % los primeros 3 meses si sos fundador)".
+- **Nadie es una red social:** las apps son "pedí y listo". Ninguna tiene feed con antes y después, seguidores ni publicaciones del trabajador. Ese es nuestro **diferencial de marca**: la vidriera del trabajador.
+- **Foco de nicho:** ninguna apunta específicamente a **pileteros + aire acondicionado + Zona Norte en verano**. Hay que entrar fuerte ahí en vez de competir de frente en "todos los oficios, todo el país".
+- **Lo que ya ofrece la competencia y es obligatorio igualar:** verificación de identidad, pago dentro de la app, reseñas y precio antes de elegir.
+- **Diferenciales a sostener:** modo urgente, presupuestos en PDF, recordatorios de mantenimiento, link/QR del perfil y filtro anti-contacto.
+
+### Riesgos
+- Clickie tiene inversión y ventaja de tiempo, y puede bajar su comisión si crecemos. Defensa: comunidad y reputación de los trabajadores dentro de la app, nicho de Zona Norte y costo bajo.
+
+Fuentes: [iProfesional sobre Clickie](https://www.iprofesional.com/negocios/464543-clickie-app-de-plomeros-y-electricistas-que-se-expande-en-argentina), [Forbes Argentina sobre Clickie](https://www.forbesargentina.com/negocios/el-momento-uber-oficios-startup-cordobesa-usa-inteligencia-artificial-ordenar-negocio-arreglos-hogar-n92074), [Mercado: ronda de Clickie](https://mercado.com.ar/negocios/clickie-cerro-una-ronda-angel-por-us-150-000-y-proyecta-expansion-regional), [Servidos](https://servidos.ar/nosotros), [Hokeear](https://www.hokeear.com/), [Hogarex](https://app.hogarex.ar/), [iProfesional sobre Resolvé Ya](https://www.iprofesional.com/tecnologia/328594-resolve-ya-la-app-que-soluciona-necesidades-urgentes-en-el-hogar), [Qué pasó con IguanaFix](https://todoresuelto.com/blog/alternativa-a-iguanafix), [Marketplaces de servicios en Argentina](https://solvitapp.com.ar/blog/como-elegir-marketplace-servicios-hogar).
