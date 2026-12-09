@@ -19,7 +19,7 @@ Red social y marketplace de oficios (aire acondicionado, electricistas, piletero
 ## Base de datos
 
 - **Tablas:** perfiles, oficios, verificación de identidad (DNI + selfie), feed social (posts, likes, comentarios, seguidores), trabajos publicados, postulaciones con presupuesto inicial, chat con filtro anti-contacto, reservas con pago protegido, pagos, reseñas y lista de espera de trabajadores.
-- **Comisión:** 5 % la paga el cliente y 5 % el trabajador. Se configura en la tabla `settings`.
+- **Cobro (modelo de reserva):** el cliente paga por la app una reserva del 15 % (7 % comisión de la plataforma + 8 % adelanto para el profesional) y el 85 % en mano. Las visitas de diagnóstico se pagan completas por la app. Todo se configura en la tabla `settings` (`deposit_rate`, `worker_fee_rate`, `client_fee_rate`).
 - **Liberación automática** del pago 72 h después de que el trabajador marca el trabajo como terminado.
 - **El chat oculta** teléfonos, emails, CBU/CVU/alias, links y redes sociales.
 
@@ -41,6 +41,11 @@ Red social y marketplace de oficios (aire acondicionado, electricistas, piletero
 | `perfil.html?id=` | Perfil con publicaciones, reseñas e información; seguir y pedir presupuesto |
 | `mensajes.html` | Postulaciones enviadas y recibidas (el chat en tiempo real viene después) |
 | `offline.html` | Se muestra si no hay conexión |
+| `admin.html` | Panel de admin (solo rol `admin`): avisos pendientes para mandar por WhatsApp a los profesionales, con el mensaje ya escrito |
+
+**Avisos:** cuando a un profesional lo reservan o le piden un trabajo directo, y cuando a un cliente le llega una postulación, se crea un aviso (tabla `notifications`). Se ve en la app (punto en el ícono de mensajes y lista en Mensajes), queda en cola para email (falta conectar un servicio de envío) y, para los profesionales, aparece en el panel de admin para mandarlo por WhatsApp.
+
+**Estética:** íconos de línea (Lucide, licencia ISC) en vez de emojis; anillo naranja en la foto de los verificados; precios con la tipografía Space Grotesk.
 
 **App instalable (PWA):** `manifest.webmanifest`, íconos en `icons/` y `sw.js`. El service worker trae siempre la versión nueva de la red (se actualiza al instante) y usa la copia guardada solo sin conexión; nunca guarda datos de Supabase. En Android aparece el botón "Instalar"; en iPhone se muestran los pasos (Compartir → Agregar a inicio). También hay "Instalar la app" en el menú de perfil.
 

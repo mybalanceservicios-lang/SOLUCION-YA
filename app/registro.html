@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Solución Ya" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="common.css" />
   <style>
     .wrap { max-width: 560px; }
@@ -28,7 +28,7 @@
     .choice button { display: flex; gap: 14px; align-items: center; text-align: left; padding: 18px; border-radius: var(--radius); border: 2px solid var(--line); background: var(--card); cursor: pointer; transition: border-color .15s, transform .1s; }
     .choice button:hover { border-color: var(--brand); }
     .choice button:active { transform: scale(.99); }
-    .choice .ic { font-size: 34px; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--brand-soft); flex: 0 0 auto; }
+    .choice .ic { color: var(--brand); font-size: 28px; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--brand-soft); flex: 0 0 auto; }
     .choice b { font-size: 18px; display: block; }
     .choice span.d { color: var(--ink-2); font-size: 14.5px; }
     .pw { position: relative; }
@@ -40,7 +40,7 @@
     .up:hover { border-color: var(--brand); }
     .up input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
     .up img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .up .big { font-size: 26px; display: block; }
+    .up .big { font-size: 26px; display: block; color: var(--ink-2); }
     .up.done { border-style: solid; border-color: var(--ok); }
     .id-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .id-grid .up.selfie { grid-column: span 2; aspect-ratio: 2.2; }
@@ -48,7 +48,8 @@
     .avatar-up .up { width: 96px; border-radius: 50%; flex: 0 0 auto; }
     .tips { display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
     .final { text-align: center; padding: 26px 18px; }
-    .final .big { font-size: 54px; }
+    .final .big { font-size: 54px; color: var(--brand); }
+    .final .big .i { stroke-width: 1.6; }
     .final h1 { margin: 6px 0; }
     .final .btns { display: grid; gap: 10px; margin-top: 18px; }
     .sec { border-top: 1px solid var(--line); padding-top: 14px; }
@@ -56,7 +57,7 @@
 </head>
 <body>
   <main class="wrap">
-    <a class="logo" href="index.html" style="margin:6px 0 14px"><span class="logo-mark" aria-hidden="true">🔧</span><span>Solución <b>Ya</b></span></a>
+    <a class="logo" href="index.html" style="margin:6px 0 14px"><span class="logo-mark" aria-hidden="true"><i data-ic=wrench></i></span><span>Solución <b>Ya</b></span></a>
     <div class="progress" id="progress" aria-hidden="true"></div>
     <div class="card pad" id="stage"><div class="skeleton"></div></div>
     <p class="center small muted" style="margin-top:14px" id="footNote">¿Ya tenés cuenta? <a href="ingresar.html">Ingresá</a></p>
@@ -95,8 +96,8 @@
       stage.innerHTML = `
         <div class="step-head"><small>Crear cuenta</small><h1>¿Cómo vas a usar Solución Ya?</h1><p>Podés cambiarlo después escribiéndonos.</p></div>
         <div class="choice">
-          <button type="button" data-role="worker"><span class="ic">🧰</span><span><b>Soy profesional</b><span class="d">Electricista, piletero, técnico de aire, plomero y más. Quiero mostrar mis trabajos y conseguir clientes.</span></span></button>
-          <button type="button" data-role="client"><span class="ic">🏠</span><span><b>Busco un profesional</b><span class="d">Quiero publicar lo que necesito y contratar a alguien verificado.</span></span></button>
+          <button type="button" data-role="worker"><span class="ic"><i data-ic=briefcase></i></span><span><b>Soy profesional</b><span class="d">Electricista, piletero, técnico de aire, plomero y más. Quiero mostrar mis trabajos y conseguir clientes.</span></span></button>
+          <button type="button" data-role="client"><span class="ic"><i data-ic=house></i></span><span><b>Busco un profesional</b><span class="d">Quiero publicar lo que necesito y contratar a alguien verificado.</span></span></button>
         </div>`;
       $$(".choice button", stage).forEach((b) => b.addEventListener("click", () => { state.role = b.dataset.role; showStep("cuenta"); }));
     }
@@ -117,7 +118,7 @@
             <label class="f">WhatsApp <div class="phone"><span>+54</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="11 2345 6789"></div></label>
             <label class="f">Fecha de nacimiento <input id="birth" type="date" max="${new Date().toISOString().slice(0, 10)}"></label>
           </div>
-          <div class="shield">🔒 <span>Tu teléfono, tu DNI y tu fecha de nacimiento <b>nunca se muestran</b> a otros usuarios. Todo se habla por el chat de la app.</span></div>
+          <div class="shield"><i data-ic=lock></i> <span>Tu teléfono, tu DNI y tu fecha de nacimiento <b>nunca se muestran</b> a otros usuarios. Todo se habla por el chat de la app.</span></div>
           <label class="check"><input type="checkbox" id="terms"> <span>Soy mayor de 18 años y acepto los <a href="#" id="termsLink">Términos y condiciones</a> y la <a href="#" id="privLink">Política de privacidad</a>${w ? ", incluida la verificación de identidad con DNI y selfie" : ""}.</span></label>
           <p class="alert err" id="err" hidden></p>
           <button class="btn block" id="go">Crear cuenta</button>
@@ -159,7 +160,7 @@
     }
 
     function stepConfirmar() {
-      stage.innerHTML = `<div class="final"><div class="big">📩</div><h1>Confirmá tu email</h1>
+      stage.innerHTML = `<div class="final"><div class="big"><i data-ic=mail></i></div><h1>Confirmá tu email</h1>
         <p class="muted">Te mandamos un link a <b>${esc(state.email || "tu email")}</b>. Abrilo desde este mismo celular o computadora y seguís desde donde quedaste.</p>
         <p class="small muted" style="margin-top:10px">¿No llegó? Revisá spam o promociones.</p>
         <div class="btns"><button class="btn ghost block" id="resend">Reenviar email</button></div></div>`;
@@ -179,7 +180,7 @@
           <p>${w ? "Esto es lo que van a ver los clientes en tu perfil." : "Con esto los profesionales saben que sos una persona real."}</p></div>
         <form class="form" id="f" novalidate>
           ${w ? `<div><div class="f-label">Tus oficios <span class="hint">(hasta 3)</span></div><div class="chips" id="trades">
-            ${TRADES.map((t) => `<button type="button" class="chip" data-id="${t.id}" aria-pressed="${selTrades.has(t.id)}">${t.emoji} ${esc(t.short)}</button>`).join("")}</div></div>` : ""}
+            ${TRADES.map((t) => `<button type="button" class="chip" data-id="${t.id}" aria-pressed="${selTrades.has(t.id)}"><i data-ic=${t.icon}></i> ${esc(t.short)}</button>`).join("")}</div></div>` : ""}
           <label class="f">Zona ${w ? "donde trabajás" : "donde vivís"} <select id="zone">${zoneOptions(p.zone)}</select></label>
           ${w ? `<div class="row2">
             <label class="f">Hasta qué distancia vas <select id="radius">${[5, 10, 15, 25, 40].map((k) => `<option value="${k}"${(p.service_radius_km || 15) === k ? " selected" : ""}>${k} km</option>`).join("")}</select></label>
@@ -251,11 +252,11 @@
         <div class="step-head"><small>Tu vidriera</small><h1>Sumá tu foto y tus trabajos</h1><p>Los perfiles con fotos de trabajos reciben muchos más mensajes.</p></div>
         <div class="form">
           <div class="avatar-up">
-            <label class="up" id="avBox">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : '<span><span class="big">🙂</span>Tu foto</span>'}<input type="file" accept="image/*" id="avIn" aria-label="Foto de perfil"></label>
+            <label class="up" id="avBox">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : '<span><span class="big"><i data-ic=user></i></span>Tu foto</span>'}<input type="file" accept="image/*" id="avIn" aria-label="Foto de perfil"></label>
             <div class="small muted">Una foto tuya, de frente y con buena luz. Si querés, con la ropa de trabajo.</div>
           </div>
           <div><div class="f-label">Fotos de trabajos que hiciste <span class="hint">(hasta 6, mejor si son de antes y después)</span></div>
-            <div class="uploads" id="works">${Array.from({ length: 6 }, (_, i) => `<label class="up"><span><span class="big">📷</span>${i === 0 ? "Agregar" : ""}</span><input type="file" accept="image/*" data-i="${i}" aria-label="Foto de trabajo ${i + 1}"></label>`).join("")}</div></div>
+            <div class="uploads" id="works">${Array.from({ length: 6 }, (_, i) => `<label class="up"><span><span class="big"><i data-ic=camera></i></span>${i === 0 ? "Agregar" : ""}</span><input type="file" accept="image/*" data-i="${i}" aria-label="Foto de trabajo ${i + 1}"></label>`).join("")}</div></div>
           <label class="f">Contá algo sobre estos trabajos <span class="hint">(opcional)</span><textarea id="caption" maxlength="500" placeholder="Ej: Instalación de split en Olivos, puesta en marcha de pileta en San Isidro…"></textarea></label>
           <p class="alert err" id="err" hidden></p>
           <button class="btn block" id="go">Guardar y seguir</button>
@@ -293,7 +294,7 @@
     function stepVerificacion() {
       const v = state.verification;
       if (v && (v.status === "pending" || v.status === "approved")) {
-        stage.innerHTML = `<div class="final"><div class="big">${v.status === "approved" ? "✅" : "⏳"}</div>
+        stage.innerHTML = `<div class="final"><div class="big">${v.status === "approved" ? "<i data-ic=circle-check></i>" : "<i data-ic=hourglass></i>"}</div>
           <h1>${v.status === "approved" ? "Identidad verificada" : "Tu verificación está en revisión"}</h1>
           <p class="muted">${v.status === "approved" ? "Ya tenés la insignia de verificado y podés postularte a trabajos." : "La revisamos en 24 a 48 h. Te avisamos por WhatsApp y email."}</p>
           <div class="btns"><a class="btn block" href="perfil.html?id=${esc(ME.user.id)}">Ver mi perfil</a><a class="btn ghost block" href="index.html">Ir al inicio</a></div></div>`;
@@ -306,15 +307,15 @@
         ${v && v.status === "rejected" ? `<p class="alert warn" style="margin-bottom:12px">No pudimos validar tus fotos anteriores${v.notes ? ": " + esc(v.notes) : ""}. Probá de nuevo.</p>` : ""}
         <div class="form">
           <div class="id-grid">
-            <label class="up wide" id="b_front"><span><span class="big">🪪</span>DNI de frente</span><input type="file" accept="image/*" capture="environment" data-k="front" aria-label="Foto del DNI de frente"></label>
-            <label class="up wide" id="b_back"><span><span class="big">🔄</span>DNI de dorso</span><input type="file" accept="image/*" capture="environment" data-k="back" aria-label="Foto del DNI de dorso"></label>
-            <label class="up selfie" id="b_selfie"><span><span class="big">🤳</span>Selfie: tu cara de frente, sin anteojos de sol ni gorra</span><input type="file" accept="image/*" capture="user" data-k="selfie" aria-label="Selfie"></label>
+            <label class="up wide" id="b_front"><span><span class="big"><i data-ic=id-card></i></span>DNI de frente</span><input type="file" accept="image/*" capture="environment" data-k="front" aria-label="Foto del DNI de frente"></label>
+            <label class="up wide" id="b_back"><span><span class="big"><i data-ic=rotate-ccw></i></span>DNI de dorso</span><input type="file" accept="image/*" capture="environment" data-k="back" aria-label="Foto del DNI de dorso"></label>
+            <label class="up selfie" id="b_selfie"><span><span class="big"><i data-ic=scan-face></i></span>Selfie: tu cara de frente, sin anteojos de sol ni gorra</span><input type="file" accept="image/*" capture="user" data-k="selfie" aria-label="Selfie"></label>
           </div>
           <div class="tips">
-            <div>💡 Que se lean bien todos los datos del DNI, sin reflejos.</div>
-            <div>💡 La selfie tiene que ser tuya y actual: la comparamos con la foto del DNI.</div>
+            <div><i data-ic=lightbulb></i> Que se lean bien todos los datos del DNI, sin reflejos.</div>
+            <div><i data-ic=lightbulb></i> La selfie tiene que ser tuya y actual: la comparamos con la foto del DNI.</div>
           </div>
-          <div class="shield">🔒 <span>Estas fotos se guardan cifradas y <b>solo las ve el equipo de verificación</b>. Nunca se muestran en tu perfil.</span></div>
+          <div class="shield"><i data-ic=lock></i> <span>Estas fotos se guardan cifradas y <b>solo las ve el equipo de verificación</b>. Nunca se muestran en tu perfil.</span></div>
           <p class="alert err" id="err" hidden></p>
           <button class="btn block" id="go">Enviar para verificar</button>
           <button class="btn ghost block" id="later">Lo hago después</button>
@@ -352,7 +353,7 @@
       const w = state.role === "worker";
       const v = state.verification;
       const first = esc(((state.profile && state.profile.full_name) || "").split(" ")[0]);
-      stage.innerHTML = `<div class="final"><div class="big">🎉</div><h1>¡Listo${first ? ", " + first : ""}!</h1>
+      stage.innerHTML = `<div class="final"><div class="big"><i data-ic=party-popper></i></div><h1>¡Listo${first ? ", " + first : ""}!</h1>
         <p class="muted">${w ? (v && v.status === "pending"
           ? "Tu perfil ya está creado y tu identidad está en revisión (24 a 48 h). Mientras tanto podés subir publicaciones de tus trabajos."
           : "Tu perfil ya está creado. Recordá verificar tu identidad para poder postularte a trabajos.")
@@ -370,7 +371,7 @@
       openModal("Términos y privacidad", `<div class="small muted" style="display:grid;gap:10px">
         <p><b>Versión preliminar.</b> Los términos definitivos se publican antes del lanzamiento.</p>
         <p>• Solución Ya conecta clientes con profesionales. Los trabajos se contratan y pagan dentro de la app; no está permitido compartir teléfonos ni arreglar por afuera.</p>
-        <p>• Comisión: 5 % la paga el cliente y 5 % el profesional, solo cuando se concreta un trabajo pagado por la app.</p>
+        <p>• Cómo se paga: el cliente paga por la app una reserva del 15 % del trabajo (7 % es la comisión de Solución Ya y 8 % un adelanto para el profesional) y el resto se lo paga en persona al profesional. Las visitas de diagnóstico se pagan completas por la app.</p>
         <p>• Tus datos personales (teléfono, DNI, fecha de nacimiento, fotos de verificación) se usan solo para verificar tu identidad y prevenir fraudes, se guardan protegidos y no se muestran a otros usuarios (Ley 25.326).</p>
         <p>• Podés pedir que borremos tu cuenta y tus datos cuando quieras.</p></div>`);
     }

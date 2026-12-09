@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="Solución Ya" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="common.css" />
   <style>
     .hello { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin: 4px 0 14px; }
@@ -23,7 +23,7 @@
     .sticky-tabs { position: sticky; top: 63px; z-index: 30; background: var(--bg); padding: 6px 0 10px; }
     .filters { margin: 10px 0 2px; }
     .banner { display: flex; gap: 12px; align-items: center; padding: 14px 16px; margin-bottom: 14px; }
-    .banner .ic { font-size: 28px; }
+    .banner .ic { font-size: 26px; color: var(--brand); display: grid; }
     .banner .btn { margin-left: auto; }
     .job-title { font-weight: 700; font-size: 17px; padding: 10px 16px 0; }
     .job .post-body { padding-top: 4px; color: var(--ink-2); }
@@ -42,13 +42,13 @@
 <body>
   <main class="wrap">
     <div class="hello">
-      <div><h1 id="helloTitle">Oficios cerca tuyo</h1><p class="muted small">📍 CABA y Zona Norte</p></div>
+      <div><h1 id="helloTitle">Oficios cerca tuyo</h1><p class="muted small"><i data-ic=map-pin></i> CABA y Zona Norte</p></div>
     </div>
 
     <div class="sticky-tabs">
       <div class="tabs" role="tablist">
-        <button class="tab" role="tab" id="t-trabajos" aria-controls="p-trabajos" data-tab="trabajos">🧰 Trabajos</button>
-        <button class="tab" role="tab" id="t-publicaciones" aria-controls="p-publicaciones" data-tab="publicaciones">✨ Publicaciones</button>
+        <button class="tab" role="tab" id="t-trabajos" aria-controls="p-trabajos" data-tab="trabajos"><i data-ic=briefcase></i> Trabajos</button>
+        <button class="tab" role="tab" id="t-publicaciones" aria-controls="p-publicaciones" data-tab="publicaciones"><i data-ic=sparkles></i> Publicaciones</button>
       </div>
       <div class="chips scroll filters" id="filters" role="group" aria-label="Filtrar por oficio"></div>
     </div>
@@ -84,7 +84,7 @@
     }
     $$(".tab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
     $("#filters").innerHTML = `<button class="chip" data-t="" aria-pressed="true">Todos</button>` +
-      TRADES.map((t) => `<button class="chip" data-t="${t.id}" aria-pressed="false">${t.emoji} ${esc(t.short)}</button>`).join("");
+      TRADES.map((t) => `<button class="chip" data-t="${t.id}" aria-pressed="false"><i data-ic=${t.icon}></i> ${esc(t.short)}</button>`).join("");
     $$("#filters .chip").forEach((c) => c.addEventListener("click", () => {
       trade = c.dataset.t || null;
       $$("#filters .chip").forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
@@ -100,11 +100,11 @@
     async function loadJobs() {
       const box = $("#jobs"); loading(box);
       $("#jobsTop").innerHTML = isWorker()
-        ? (isApproved() ? "" : `<div class="card banner"><span class="ic">🪪</span><div class="small"><b>Verificá tu identidad para postularte.</b><br><span class="muted">${ME.profile.verification_status === "pending" ? "Tu verificación está en revisión." : "Es rápido: DNI y una selfie."}</span></div>${ME.profile.verification_status === "pending" ? "" : '<a class="btn sm" href="registro.html?paso=verificacion">Verificar</a>'}</div>`)
-        : `<div class="card banner"><span class="ic">📣</span><div class="small"><b>¿Necesitás a alguien?</b><br><span class="muted">Publicá tu pedido y recibí presupuestos.</span></div><button class="btn sm" id="newJob">Publicar pedido</button></div>`;
+        ? (isApproved() ? "" : `<div class="card banner"><span class="ic"><i data-ic=id-card></i></span><div class="small"><b>Verificá tu identidad para postularte.</b><br><span class="muted">${ME.profile.verification_status === "pending" ? "Tu verificación está en revisión." : "Es rápido: DNI y una selfie."}</span></div>${ME.profile.verification_status === "pending" ? "" : '<a class="btn sm" href="registro.html?paso=verificacion">Verificar</a>'}</div>`)
+        : `<div class="card banner"><span class="ic"><i data-ic=megaphone></i></span><div class="small"><b>¿Necesitás a alguien?</b><br><span class="muted">Publicá tu pedido y recibí presupuestos.</span></div><button class="btn sm" id="newJob">Publicar pedido</button></div>`;
       $("#jobsTop").insertAdjacentHTML("beforeend", `<div class="chips" style="margin-bottom:12px">
         <button class="chip" data-d="0" aria-pressed="${!onlyDiag}">Todos los pedidos</button>
-        <button class="chip diag" data-d="1" aria-pressed="${onlyDiag}">🔍 Solo diagnóstico</button></div>`);
+        <button class="chip diag" data-d="1" aria-pressed="${onlyDiag}"><i data-ic=search></i> Solo diagnóstico</button></div>`);
       $$("[data-d]").forEach((c) => c.addEventListener("click", () => { onlyDiag = c.dataset.d === "1"; loadJobs(); }));
       const nb = $("#newJob"); if (nb) nb.addEventListener("click", newJobModal);
 
@@ -117,7 +117,7 @@
       if (error) { box.innerHTML = `<p class="alert err">${esc(friendlyError(error))}</p>`; return; }
       const applied = new Set((mine.data || []).map((a) => a.job_id));
       if (!data.length) {
-        box.innerHTML = `<div class="card empty"><div>${onlyDiag ? "🔍" : "🧰"}</div><b>Todavía no hay pedidos${onlyDiag ? " de diagnóstico" : ""}${trade ? " de este oficio" : ""}.</b><p class="small">${isWorker() ? "Te avisamos cuando aparezcan en tu zona." : "¡Publicá el primero!"}</p></div>`;
+        box.innerHTML = `<div class="card empty"><div>${onlyDiag ? "<i data-ic=search></i>" : "<i data-ic=briefcase></i>"}</div><b>Todavía no hay pedidos${onlyDiag ? " de diagnóstico" : ""}${trade ? " de este oficio" : ""}.</b><p class="small">${isWorker() ? "Te avisamos cuando aparezcan en tu zona." : "¡Publicá el primero!"}</p></div>`;
         return;
       }
       box.innerHTML = data.map((j) => {
@@ -125,13 +125,13 @@
         const own = ME && j.client_id === ME.user.id;
         let action = "";
         if (own) action = `<span class="badge gray">${j.target_worker_id ? "Pedido directo" : "Tu pedido"}</span>`;
-        else if (isWorker()) action = applied.has(j.id) ? '<span class="badge ver">✓ Ya te postulaste</span>' : `<button class="btn sm" data-apply="${j.id}">Postularme</button>`;
+        else if (isWorker()) action = applied.has(j.id) ? '<span class="badge ver"><i data-ic=check></i> Ya te postulaste</span>' : `<button class="btn sm" data-apply="${j.id}">Postularme</button>`;
         else if (!ME) action = '<a class="btn sm" href="registro.html">Soy profesional</a>';
         return `<article class="card job${j.needs_diagnosis ? " is-diag" : ""}">
-          ${j.needs_diagnosis ? '<span class="diag-tag" title="El cliente necesita que alguien vaya a ver qué tiene">🔍 DIAGNÓSTICO</span>' : ""}
-          <div class="post-head">${avatarHtml(j.client, 38)}<div class="who"><b>${esc(t.emoji || "")} ${esc(t.name || "Oficio")}</b><small>${esc(shortZone(j.zone))} · ${timeAgo(j.created_at)}</small></div>
-            ${j.is_urgent ? '<span class="badge brand" style="margin-left:auto">🚨 Urgente</span>' : ""}
-            ${ME && j.target_worker_id === ME.user.id ? '<span class="badge ver" style="margin-left:auto">⭐ Te lo pidieron a vos</span>' : ""}</div>
+          ${j.needs_diagnosis ? '<span class="diag-tag" title="El cliente necesita que alguien vaya a ver qué tiene"><i data-ic=search></i> DIAGNÓSTICO</span>' : ""}
+          <div class="post-head">${avatarHtml(j.client, 38)}<div class="who"><b>${t.icon ? `<i data-ic=${t.icon} class=tr></i>` : ""} ${esc(t.name || "Oficio")}</b><small>${esc(shortZone(j.zone))} · ${timeAgo(j.created_at)}</small></div>
+            ${j.is_urgent ? '<span class="badge brand" style="margin-left:auto"><i data-ic=siren></i> Urgente</span>' : ""}
+            ${ME && j.target_worker_id === ME.user.id ? '<span class="badge ver" style="margin-left:auto"><i data-ic=star></i> Te lo pidieron a vos</span>' : ""}</div>
           <div class="job-title">${esc(j.title)}</div>
           ${j.description ? `<div class="post-body">${esc(j.description)}</div>` : ""}
           ${mediaHtml(j.media_urls)}
@@ -158,23 +158,23 @@
         <p class="muted small" style="margin-bottom:12px">${esc(job.title)}</p>
         <form class="form" id="af" novalidate>
           <div class="f"><div class="f-label">Tu presupuesto <span class="hint">El cliente no pone precio: lo proponés vos.</span></div>
-            ${job.needs_diagnosis ? '<p class="alert diag-info small" style="margin:0 0 10px">🔍 <b>Pide diagnóstico:</b> el cliente no sabe qué tiene. Ofrecé una visita a precio fijo; después de verlo le mandás el presupuesto del arreglo por la app.</p>' : ""}
+            ${job.needs_diagnosis ? '<p class="alert diag-info small" style="margin:0 0 10px"><i data-ic=search></i> <b>Pide diagnóstico:</b> el cliente no sabe qué tiene. Ofrecé una visita a precio fijo; después de verlo le mandás el presupuesto del arreglo por la app.</p>' : ""}
             <div class="chips" id="qtype" role="group" aria-label="Tipo de presupuesto">
-              ${job.needs_diagnosis ? '<button type="button" class="chip diag" data-q="visit" aria-pressed="true">🔍 Visita de diagnóstico</button>' : ""}
+              ${job.needs_diagnosis ? '<button type="button" class="chip diag" data-q="visit" aria-pressed="true"><i data-ic=search></i> Visita de diagnóstico</button>' : ""}
               <button type="button" class="chip" data-q="range" aria-pressed="${!job.needs_diagnosis}">Estimado (entre…)</button>
               ${job.needs_diagnosis ? "" : '<button type="button" class="chip" data-q="fixed" aria-pressed="false">Precio fijo</button>'}</div>
             <p class="small muted" id="qhelp" style="margin:6px 0 8px"></p>
             <div id="qvisit" hidden>
-              <div class="phone"><span>Visita $</span><input id="qvis" inputmode="numeric" placeholder="15.000" aria-label="Precio de la visita"></div>
+              <div class="phone"><span>Visita $</span><input id="qvis" class="num" inputmode="numeric" placeholder="15.000" aria-label="Precio de la visita"></div>
               <label class="check" style="margin-top:10px"><input type="checkbox" id="qcred" checked> Si me contrata el arreglo, le descuento la visita del total.</label></div>
             <div class="row2" id="qrange" hidden>
-              <div class="phone"><span>Desde $</span><input id="qmin" inputmode="numeric" placeholder="60.000" aria-label="Desde"></div>
-              <div class="phone"><span>Hasta $</span><input id="qmax" inputmode="numeric" placeholder="90.000" aria-label="Hasta"></div></div>
-            <div class="phone" id="qfixed" hidden><span>$</span><input id="qfix" inputmode="numeric" placeholder="Ej: 85.000" aria-label="Precio fijo"></div></div>
+              <div class="phone"><span>Desde $</span><input id="qmin" class="num" inputmode="numeric" placeholder="60.000" aria-label="Desde"></div>
+              <div class="phone"><span>Hasta $</span><input id="qmax" class="num" inputmode="numeric" placeholder="90.000" aria-label="Hasta"></div></div>
+            <div class="phone" id="qfixed" hidden><span>$</span><input id="qfix" class="num" inputmode="numeric" placeholder="Ej: 85.000" aria-label="Precio fijo"></div></div>
           <label class="f">¿Cuándo podés? <input id="avail" maxlength="80" placeholder="Ej: Este sábado a la mañana"></label>
           <label class="f">Tu mensaje <textarea id="msg" maxlength="800" placeholder="Contá cómo lo harías, tu experiencia en este tipo de trabajos y qué incluye el presupuesto."></textarea></label>
-          <p class="alert info small">🔒 No compartas teléfonos ni redes: el chat los oculta automáticamente. Todo se arregla y se paga por la app.</p>
-          <p class="small muted">Si cancelás con menos de 24 h o no te presentás, se le devuelve todo al cliente y recibís una penalización. ${cancelPolicyLink()}</p>
+          <p class="alert info small"><i data-ic=lock></i> No compartas teléfonos ni redes: el chat los oculta automáticamente. Todo se arregla y se paga por la app.</p>
+          <p class="small muted">El cliente reserva pagando el 15 % por la app: 8 % es un adelanto para vos y el resto te lo paga en mano. La comisión es del 7 %. Si cancelás con menos de 24 h o no te presentás, se devuelve la reserva y recibís una penalización. ${cancelPolicyLink()}</p>
           <p class="alert err" id="aerr" hidden></p>
           <button class="btn block" id="ago">Enviar postulación</button>
         </form>`);
@@ -226,15 +226,15 @@
       const m = openModal("Publicar un pedido", `
         <form class="form" id="jf" novalidate>
           ${kindPickerHtml()}
-          <label class="f">Oficio <select id="jt"><option value="">Elegí el oficio</option>${TRADES.map((t) => `<option value="${t.id}"${t.id === trade ? " selected" : ""}>${t.emoji} ${esc(t.name)}</option>`).join("")}</select></label>
+          <label class="f">Oficio <select id="jt"><option value="">Elegí el oficio</option>${TRADES.map((t) => `<option value="${t.id}"${t.id === trade ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
           <label class="f">Título <input id="jtitle" maxlength="90" placeholder="Ej: Instalar split de 3000 frigorías"></label>
           <label class="f">Detalles <textarea id="jdesc" maxlength="1200" placeholder="Contá qué pasa, medidas, marca del equipo, acceso, etc."></textarea></label>
           <div><div class="f-label">Fotos <span class="hint">(opcional, ayudan a presupuestar)</span></div>
-            <div class="uploads" id="jup">${[0, 1, 2, 3].map((i) => `<label class="up">📷<input type="file" accept="image/*" data-i="${i}" aria-label="Foto ${i + 1}"></label>`).join("")}</div></div>
+            <div class="uploads" id="jup">${[0, 1, 2, 3].map((i) => `<label class="up"><i data-ic=camera></i><input type="file" accept="image/*" data-i="${i}" aria-label="Foto ${i + 1}"></label>`).join("")}</div></div>
           <label class="f">Zona <select id="jzone">${zoneOptions(ME.profile.zone)}</select></label>
           <label class="f">¿Para cuándo? <input id="jdate" type="date" min="${new Date().toISOString().slice(0, 10)}"></label>
-          <p class="alert info small">💬 No hace falta que sepas el precio: los profesionales te mandan su presupuesto (un estimado o un precio fijo) y elegís.</p>
-          <p class="small muted">Pagás por la app y la plata queda retenida hasta que el trabajo está hecho. Si el profesional no aparece, se te devuelve todo. ${cancelPolicyLink()}</p>
+          <p class="alert info small"><i data-ic=message-circle></i> No hace falta que sepas el precio: los profesionales te mandan su presupuesto (un estimado o un precio fijo) y elegís.</p>
+          <p class="small muted">Reservás pagando el 15 % por la app y el resto se lo pagás en mano. Si el profesional no aparece, se te devuelve toda la reserva. ${cancelPolicyLink()}</p>
           <p class="alert err" id="jerr" hidden></p>
           <button class="btn block" id="jgo">Publicar pedido</button>
         </form>`);
@@ -268,7 +268,7 @@
     async function loadPosts() {
       const box = $("#posts"); loading(box);
       $("#postsTop").innerHTML = isWorker()
-        ? `<div class="card composer" id="composer">${avatarHtml(ME.profile, 42)}<span class="fake">Mostrá un trabajo que hiciste…</span><span style="font-size:22px">📷</span></div>`
+        ? `<div class="card composer" id="composer">${avatarHtml(ME.profile, 42)}<span class="fake">Mostrá un trabajo que hiciste…</span><span style="font-size:22px"><i data-ic=camera></i></span></div>`
         : "";
       const c = $("#composer"); if (c) c.addEventListener("click", newPostModal);
 
@@ -286,7 +286,7 @@
         myFollows = new Set((f.data || []).map((x) => x.followed_id));
       }
       if (!data.length) {
-        box.innerHTML = `<div class="card empty"><div>✨</div><b>Todavía no hay publicaciones${trade ? " de este oficio" : ""}.</b><p class="small">${isWorker() ? "¡Subí la primera y mostrá lo que sabés hacer!" : "Pronto vas a ver acá los trabajos de los profesionales."}</p></div>`;
+        box.innerHTML = `<div class="card empty"><div><i data-ic=sparkles></i></div><b>Todavía no hay publicaciones${trade ? " de este oficio" : ""}.</b><p class="small">${isWorker() ? "¡Subí la primera y mostrá lo que sabés hacer!" : "Pronto vas a ver acá los trabajos de los profesionales."}</p></div>`;
         return;
       }
       box.innerHTML = data.map((p) => {
@@ -296,14 +296,14 @@
         const follow = !own ? `<button class="btn ${myFollows.has(a.id) ? "ghost" : "dark"} sm" data-follow="${esc(a.id)}">${myFollows.has(a.id) ? "Siguiendo" : "Seguir"}</button>` : "";
         return `<article class="card">
           <div class="post-head"><a href="perfil.html?id=${esc(a.id)}">${avatarHtml(a, 42)}</a>
-            <a class="who" href="perfil.html?id=${esc(a.id)}"><b>${esc(a.full_name || "Profesional")}</b> ${a.verification_status === "approved" ? '<span class="badge ver">✓</span>' : ""}
-              <small>${t ? esc(t.emoji + " " + t.name) + " · " : ""}${esc(shortZone(a.zone))} · ${timeAgo(p.created_at)}</small></a>${follow}</div>
+            <a class="who" href="perfil.html?id=${esc(a.id)}"><b>${esc(a.full_name || "Profesional")}</b> ${a.verification_status === "approved" ? '<span class="badge ver"><i data-ic=check></i></span>' : ""}
+              <small>${t ? `<i data-ic=${t.icon}></i> ` + esc(t.name) + " · " : ""}${esc(shortZone(a.zone))} · ${timeAgo(p.created_at)}</small></a>${follow}</div>
           ${p.body ? `<div class="post-body">${esc(p.body)}</div>` : '<div style="height:10px"></div>'}
           ${mediaHtml(p.media_urls)}
           <div class="actions">
-            <button class="act ${myLikes.has(p.id) ? "on" : ""}" data-like="${p.id}" data-n="${likes}">${myLikes.has(p.id) ? "❤️" : "🤍"} <span>${likes || ""}</span></button>
-            <a class="act" href="perfil.html?id=${esc(a.id)}">👤 Ver perfil</a>
-            ${!own ? `<a class="act" href="perfil.html?id=${esc(a.id)}&contactar=1">💬 Pedir presupuesto</a>` : ""}
+            <button class="act ${myLikes.has(p.id) ? "on" : ""}" data-like="${p.id}" data-n="${likes}">${myLikes.has(p.id) ? "<i data-ic=heart class=fill></i>" : "<i data-ic=heart></i>"} <span>${likes || ""}</span></button>
+            <a class="act" href="perfil.html?id=${esc(a.id)}"><i data-ic=user></i> Ver perfil</a>
+            ${!own ? `<a class="act" href="perfil.html?id=${esc(a.id)}&contactar=1"><i data-ic=message-circle></i> Pedir presupuesto</a>` : ""}
           </div>
         </article>`;
       }).join("");
@@ -315,7 +315,7 @@
       if (!ME) return (location.href = "registro.html");
       const on = b.classList.contains("on"); let n = Number(b.dataset.n);
       b.classList.toggle("on", !on); n += on ? -1 : 1; b.dataset.n = n;
-      b.innerHTML = `${on ? "🤍" : "❤️"} <span>${n || ""}</span>`;
+      b.innerHTML = `${on ? "<i data-ic=heart></i>" : "<i data-ic=heart class=fill></i>"} <span>${n || ""}</span>`;
       const r = on ? await sb.from("post_likes").delete().eq("post_id", b.dataset.like).eq("user_id", ME.user.id)
                    : await sb.from("post_likes").insert({ post_id: b.dataset.like, user_id: ME.user.id });
       if (r.error) toast(friendlyError(r.error));
@@ -334,9 +334,9 @@
       const files = [];
       const m = openModal("Nueva publicación", `
         <form class="form" id="pf" novalidate>
-          <div class="uploads" id="pup">${[0, 1, 2, 3].map((i) => `<label class="up">📷<input type="file" accept="image/*" data-i="${i}" aria-label="Foto ${i + 1}"></label>`).join("")}</div>
+          <div class="uploads" id="pup">${[0, 1, 2, 3].map((i) => `<label class="up"><i data-ic=camera></i><input type="file" accept="image/*" data-i="${i}" aria-label="Foto ${i + 1}"></label>`).join("")}</div>
           <label class="f">Contá el trabajo <textarea id="pbody" maxlength="2000" placeholder="Ej: Puesta en marcha de pileta 8×4 en San Isidro. Cambio de arena del filtro y tratamiento de agua verde."></textarea></label>
-          <label class="f">Oficio <select id="ptrade"><option value="">—</option>${TRADES.map((t) => `<option value="${t.id}">${t.emoji} ${esc(t.name)}</option>`).join("")}</select></label>
+          <label class="f">Oficio <select id="ptrade"><option value="">—</option>${TRADES.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></label>
           <p class="alert err" id="perr" hidden></p>
           <button class="btn block" id="pgo">Publicar</button>
         </form>`);
@@ -364,7 +364,7 @@
     (async () => {
       await loadMe().catch(() => null);
       renderTopbar();
-      if (ME && ME.profile) $("#helloTitle").textContent = `Hola, ${ME.profile.full_name.split(" ")[0] || ""} 👋`;
+      if (ME && ME.profile) $("#helloTitle").textContent = `Hola, ${ME.profile.full_name.split(" ")[0] || ""}`;
       if (!tab) tab = isWorker() ? "trabajos" : "publicaciones";
       setTab(tab === "trabajos" ? "trabajos" : "publicaciones");
       if (params.get("nuevo") && !isWorker()) newJobModal();

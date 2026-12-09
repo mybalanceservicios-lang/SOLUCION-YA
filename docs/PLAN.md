@@ -60,7 +60,7 @@ Fuera de alcance por ahora: **compra y venta de herramientas** (por el riesgo de
 1. El cliente publica: descripción, fotos o audio, barrio y fecha deseada. **No pone precio** (la gente no sabe cuánto cuesta).
 2. La publicación aparece en un **feed para trabajadores**, con filtros por oficio, zona, distancia y fecha.
 3. Los trabajadores **se postulan** con una mini presentación (su perfil funciona como CV), un **presupuesto**: *estimado* "entre $X y $Y" (si hay que ver el trabajo; el máximo hasta 3 veces el mínimo) o *precio fijo* (si ya está claro qué hacer), más su disponibilidad.
-   - **Pedidos de diagnóstico** ("mi aire no enfría"): al publicar, el cliente elige *Sé lo que necesito* o *Necesito un diagnóstico*. Los de diagnóstico se ven distintos en el feed (etiqueta violeta 🔍 DIAGNÓSTICO y filtro "Solo diagnóstico"). El trabajador ofrece una **visita de diagnóstico a precio fijo** (ej. $15.000), que es una reserva aparte y **se paga completa en la app** (con la misma comisión 5 % + 5 %). Puede marcar "si me contrata el arreglo, le descuento la visita", lo que además incentiva a cerrar el arreglo por la app. Después de la visita manda el presupuesto del arreglo, que es una segunda reserva ligada a la visita.
+   - **Pedidos de diagnóstico** ("mi aire no enfría"): al publicar, el cliente elige *Sé lo que necesito* o *Necesito un diagnóstico*. Los de diagnóstico se ven distintos en el feed (etiqueta violeta 🔍 DIAGNÓSTICO y filtro "Solo diagnóstico"). El trabajador ofrece una **visita de diagnóstico a precio fijo** (ej. $15.000), que es una reserva aparte y **se paga completa en la app** (con la comisión del 7 %). Puede marcar "si me contrata el arreglo, le descuento la visita", lo que además incentiva a cerrar el arreglo por la app. Después de la visita manda el presupuesto del arreglo, que es una segunda reserva ligada a la visita.
 4. El cliente compara postulaciones (precio, estrellas, insignias, portafolio) y **elige a quién hablarle**.
 5. Chat dentro de la app, presupuesto final y **reserva con pago**.
 
@@ -97,21 +97,25 @@ Sirve para inundaciones, cortes de luz, la heladera que no enfría o el aire que
 - **Materiales:** muchos trabajos necesitan comprar materiales antes. Se permite un **anticipo para materiales** (por ejemplo, hasta 30–50 %) que se libera al aceptar, y el resto al terminar.
 - **El presupuesto cambia en el lugar:** el trabajador manda un "presupuesto adicional" por la app, el cliente lo aprueba y paga la diferencia.
 - **Cancelaciones (ya en la base de datos, se ve en la app con "Ver política de cancelación"):**
-  - Cliente cancela con ≥ 24 h: se le devuelve el trabajo; se retiene el cargo de servicio.
-  - Cliente cancela con < 24 h: la **seña (20 % del trabajo)** queda para el profesional (menos su comisión); el resto se devuelve.
-  - **Contratado para el mismo día** (reservado con < 24 h de anticipación): el cliente tiene **30 min después de pagar** para cancelar sin seña; después aplica la regla de < 24 h.
-  - Profesional cancela con ≥ 24 h: se devuelve todo al cliente, sin penalización. Con < 24 h: se devuelve todo y **penalización**.
-  - **Profesional no aparece:** pasada 1 h del horario, el cliente lo avisa; si el profesional no lo rechaza en 24 h, se devuelve todo y hay **penalización**. Si lo rechaza, pasa a reclamo y lo resuelve un admin.
+  - Cliente cancela con ≥ 24 h: se le devuelve la reserva menos la comisión.
+  - Cliente cancela con < 24 h: **la reserva queda para el profesional** (menos la comisión).
+  - **Contratado para el mismo día** (reservado con < 24 h de anticipación): el cliente tiene **30 min después de pagar** para cancelar y recuperar la reserva (menos la comisión); después aplica la regla de < 24 h.
+  - Profesional cancela con ≥ 24 h: se devuelve toda la reserva, sin penalización. Con < 24 h: se devuelve toda la reserva y **penalización**.
+  - **Profesional no aparece:** pasada 1 h del horario, el cliente lo avisa; si el profesional no lo rechaza en 24 h, se devuelve toda la reserva y hay **penalización**. Si lo rechaza, pasa a reclamo y lo resuelve un admin.
   - **3 penalizaciones en 90 días:** no puede postularse hasta que venzan.
-  - Todos los valores (24 h, 20 %, 30 min, 3 en 90 días) son configurables sin tocar código.
+  - Todos los valores (24 h, 15 %, 7 %, 30 min, 3 en 90 días) son configurables sin tocar código.
   - Las comisiones de cada reserva quedan fijas al crearla: si se cambia el porcentaje, no afecta reservas ya hechas.
 
-**Comisión (decidida, repartida como Airbnb): 10 % en total**
-- Cliente: **5 %** de "cargo por servicio y protección", que se suma al precio.
-- Trabajador: **5 %**, que se descuenta de lo que cobra.
-- Mercado Pago se lleva aproximadamente un 3 % (varía según en cuántos días se libera la plata: cuantos más días, más barato) → quedan **~7 % netos para Solución Ya**.
+**Cobro (decidido el 10/12): modelo de reserva**
+- El cliente paga por la app una **reserva del 15 %** del trabajo:
+  - **7 %** es la comisión de Solución Ya.
+  - **8 %** es un **adelanto para el profesional**, que se libera cuando el trabajo está hecho.
+- El **85 % restante** se lo paga el cliente al profesional **en mano**.
+- **Visitas de diagnóstico:** se pagan completas por la app, con la misma comisión del 7 %.
+- Ejemplo: trabajo de $100.000 → el cliente paga $15.000 por la app y $85.000 en mano. Solución Ya se queda $7.000 (menos lo que cobre Mercado Pago sobre los $15.000) y el profesional cobra $93.000 en total.
+- Ventaja: la comisión se cobra por adelantado y la reserva funciona como seña para las cancelaciones. Riesgo: la app solo "protege" el 15 %; el resto depende del trato en persona. Las reseñas y la garantía siguen atadas a reservar por la app.
 - Hay que confirmar con un contador el IVA sobre la comisión y cómo se factura.
-- Ejemplo: trabajo de $100.000 → el cliente paga $105.000, el trabajador recibe $95.000 y la plataforma se queda con ~$7.000 después de los costos de Mercado Pago.
+- Todo es configurable en la tabla `settings` (`deposit_rate`, `worker_fee_rate`).
 
 **Implementación en Argentina (importante):**
 - **No conviene retener la plata en una cuenta propia:** custodiar fondos de terceros puede requerir registrarse como proveedor de servicios de pago (PSP) ante el BCRA.
@@ -233,7 +237,7 @@ No se puede evitar al 100 %. Airbnb tampoco lo logra. La estrategia es doble: **
 | 2 | 12–18 dic | Login con teléfono, perfiles de cliente y de trabajador, oficios y zonas, **portafolio**, **verificación DNI + selfie** y panel de admin para aprobar. |
 | 3 | 19–25 dic | **Feed social** de trabajadores (posts, likes, comentarios, seguir), **búsqueda con filtros**, **publicar trabajo**, feed de trabajos y **postulaciones con presupuesto inicial**. |
 | 4 | 26 dic–1 ene | **Chat** (texto, fotos, audio) con **filtro anti-contacto**, notificaciones push, **reseñas** (4 criterios, en las dos direcciones). |
-| 5 | 2–8 ene | **Pago protegido** con Mercado Pago (comisión 5 % + 5 %, retención, liberación a las 72 h, anticipo de materiales), presupuesto en PDF, **link/QR del perfil**. **Envío a prueba cerrada de Google Play y a TestFlight/revisión de Apple.** |
+| 5 | 2–8 ene | **Pago protegido** con Mercado Pago (reserva 15 % = 7 % comisión + 8 % adelanto, retención, liberación a las 72 h, anticipo de materiales), presupuesto en PDF, **link/QR del perfil**. **Envío a prueba cerrada de Google Play y a TestFlight/revisión de Apple.** |
 | 6 | 9–15 ene | **Beta con 20–30 trabajadores y clientes reales**, arreglos, términos y condiciones + política de privacidad (las dos tiendas las exigen), publicación. 🚀 **Lanzamiento ~15/1.** |
 | Post | feb | 🚨 Modo urgente, recordatorios (aire y pileta), plan Pro. |
 | Post | mar+ | IA de diagnóstico, comunidad por oficio, oficios de otoño, anunciantes, llamadas enmascaradas, expansión a otras zonas. |
@@ -297,7 +301,7 @@ Sin trabajadores no hay clientes. Esta es la tarea número 1 de las semanas 1 a 
 
 ### Beneficios de lanzamiento ("Fundadores")
 - **Insignia "Fundador"** para siempre en el perfil de los primeros 100.
-- **0 % de comisión al trabajador durante los primeros 3 meses** (el cliente igual paga su 5 %).
+- **0 % de comisión al trabajador durante los primeros 3 meses** (en esos meses el profesional se queda con toda la reserva).
 - **Plan Pro gratis durante 6 meses** cuando salga.
 - **Mejor posición en las búsquedas** durante el lanzamiento.
 - **Referidos:** por cada colega que trae y que se verifica, 1 mes más sin comisión.
@@ -346,7 +350,7 @@ Sin trabajadores no hay clientes. Esta es la tarea número 1 de las semanas 1 a 
 | **Mercado Libre Clasificados** | Avisos de servicios | Por aviso | Sin reputación por trabajo ni pago protegido |
 
 ### Lo que aprendemos
-- **La comisión importa:** IguanaFix se cayó en parte por cobrar mucho. Clickie le cobra 15 % al trabajador; nosotros **5 %**, tres veces menos. Es el **argumento número 1 para atraer trabajadores**: "Clickie te cobra 15 %, nosotros 5 % (y 0 % los primeros 3 meses si sos fundador)".
+- **La comisión importa:** IguanaFix se cayó en parte por cobrar mucho. Clickie le cobra 15 % al trabajador; nosotros **7 %**, menos de la mitad. Es el **argumento número 1 para atraer trabajadores**: "Clickie te cobra 15 %, nosotros 7 % (y 0 % los primeros 3 meses si sos fundador)".
 - **Nadie es una red social:** las apps son "pedí y listo". Ninguna tiene feed con antes y después, seguidores ni publicaciones del trabajador. Ese es nuestro **diferencial de marca**: la vidriera del trabajador.
 - **Foco de nicho:** ninguna apunta específicamente a **pileteros + aire acondicionado + Zona Norte en verano**. Hay que entrar fuerte ahí en vez de competir de frente en "todos los oficios, todo el país".
 - **Lo que ya ofrece la competencia y es obligatorio igualar:** verificación de identidad, pago dentro de la app, reseñas y precio antes de elegir.

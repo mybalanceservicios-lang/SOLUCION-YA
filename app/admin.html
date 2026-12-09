@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Panel de admin · Solución Ya</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#FF5A1F" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    .sec-title { font-size: 17px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+    .row { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: center; padding: 14px 16px; }
+    .row + .row { border-top: 1px solid var(--line); }
+    .row .txt b { display: block; }
+    .row .txt span { color: var(--ink-2); font-size: 14px; }
+    .row .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .wa { background: #1FAF54; box-shadow: none; }
+    .row.done { opacity: .5; }
+    @media (max-width: 520px) { .row { grid-template-columns: 1fr; } .row .acts { justify-content: flex-start; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1 style="margin:6px 0 4px">Panel de admin</h1>
+    <p class="muted small">Solo lo ven las cuentas con rol de administrador.</p>
+
+    <h2 class="sec-title"><i data-ic=bell></i> Avisos para mandar por WhatsApp</h2>
+    <p class="small muted" style="margin-bottom:8px">Cuando reservan o le piden un trabajo directo a un profesional, aparece acá. Tocá <b>WhatsApp</b> (se abre con el mensaje escrito) y después <b>Listo</b>.</p>
+    <div id="wa"><div class="skeleton"></div></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="common.js"></script>
+  <script>
+    // +5411... → 54911... (WhatsApp necesita el 9 de celular en Argentina)
+    function waNumber(phone) {
+      let d = String(phone || "").replace(/\D/g, "");
+      if (d.startsWith("54") && !d.startsWith("549")) d = "549" + d.slice(2);
+      return d;
+    }
+    const SITE = location.origin + location.pathname.replace(/admin\.html$/, "");
+
+    async function loadWa() {
+      const box = $("#wa");
+      const { data, error } = await sb.from("notifications")
+        .select("id,kind,title,body,link,created_at,user_id,user:profiles!notifications_user_id_fkey(full_name)")
+        .eq("whatsapp_status", "pending").order("created_at", { ascending: true }).limit(100);
+      if (error) { box.innerHTML = `<p class="alert err">${esc(friendlyError(error))}</p>`; return; }
+      if (!data.length) { box.innerHTML = `<div class="card empty"><div><i data-ic=circle-check></i></div><b>No hay avisos pendientes.</b></div>`; return; }
+      const ids = [...new Set(data.map((n) => n.user_id))];
+      const { data: contacts } = await sb.from("private_contacts").select("user_id,phone").in("user_id", ids);
+      const phoneOf = Object.fromEntries((contacts || []).map((c) => [c.user_id, c.phone]));
+      box.innerHTML = `<div class="card">${data.map((n) => {
+        const name = (n.user && n.user.full_name) || "Profesional";
+        const first = name.split(" ")[0];
+        const msg = `Hola ${first}, te escribimos de Solución Ya. ${n.title} ${n.body} Entrá a la app para verlo: ${SITE}${n.link || ""}`;
+        const num = waNumber(phoneOf[n.user_id]);
+        return `<div class="row" data-id="${n.id}">
+          <div class="txt"><b>${esc(name)} · ${esc(n.title)}</b><span>${esc(n.body)}</span><br><span class="small">${num ? "+" + esc(num) : "Sin WhatsApp cargado"} · ${timeAgo(n.created_at)}</span></div>
+          <div class="acts">
+            ${num ? `<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(msg)}"><i data-ic=message-circle></i> WhatsApp</a>` : ""}
+            <button class="btn sm ghost" data-done="${n.id}"><i data-ic=check></i> Listo</button>
+            <button class="btn sm ghost" data-skip="${n.id}" title="No mandar">Omitir</button>
+          </div></div>`;
+      }).join("")}</div>`;
+      $$("[data-done],[data-skip]", box).forEach((b) => b.addEventListener("click", async () => {
+        const id = b.dataset.done || b.dataset.skip;
+        const { error } = await sb.from("notifications").update({ whatsapp_status: b.dataset.done ? "sent" : "skipped" }).eq("id", id);
+        if (error) return toast(friendlyError(error));
+        b.closest(".row").classList.add("done");
+        b.closest(".acts").innerHTML = `<span class="badge ${b.dataset.done ? "ver" : "gray"}">${b.dataset.done ? "Enviado" : "Omitido"}</span>`;
+      }));
+    }
+
+    (async () => {
+      await loadMe().catch(() => null);
+      renderTopbar();
+      if (!(await requireLogin())) return;
+      if (!ME.profile || ME.profile.role !== "admin") {
+        $("main").innerHTML = `<div class="card empty"><div><i data-ic=lock></i></div><b>Esta página es solo para administradores.</b><p class="small"><a href="index.html">Volver al inicio</a></p></div>`;
+        return;
+      }
+      loadWa();
+    })();
+  </script>
+</body>
+</html>

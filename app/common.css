@@ -38,7 +38,7 @@ img { max-width: 100%; display: block; }
 .logo b { color: var(--brand); }
 .icon-btn { position: relative; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; font-size: 19px; cursor: pointer; text-decoration: none; }
 .icon-btn .dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); border: 2px solid var(--card); }
-.avatar-btn { padding: 0; overflow: hidden; border: 2px solid var(--brand); }
+.avatar-btn { padding: 0; overflow: visible; border: 0; }
 
 .av { border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 700; overflow: hidden; flex: 0 0 auto; }
 .av img { width: 100%; height: 100%; object-fit: cover; }
@@ -194,3 +194,31 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); backgrou
 .policy dt { font-weight: 700; font-size: 14px; margin-top: 6px; }
 .policy dd { margin: 0; color: var(--ink-2); font-size: 14px; }
 .meta-label { font-weight: 700; color: var(--ink); }
+
+/* Íconos de línea */
+.i { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
+.i.fill { fill: currentColor; }
+.act .i { width: 19px; height: 19px; }
+.act.on .i.fill { color: #E5484D; }
+.icon-btn .i { width: 21px; height: 21px; }
+.logo-mark .i { width: 19px; height: 19px; }
+.menu .item > span:first-child { display: inline-grid; place-items: center; color: var(--ink-2); }
+.menu .item .i { width: 20px; height: 20px; }
+.chip .i { width: 16px; height: 16px; vertical-align: -3px; }
+.chip[aria-pressed="false"] .i { color: var(--ink-2); }
+.badge .i { width: 13px; height: 13px; vertical-align: -2px; }
+.i.tr { color: var(--brand); }
+.diag-tag .i { width: 13px; height: 13px; }
+.k-ic .i { width: 26px; height: 26px; }
+.kind.diag .k-ic { color: var(--diag); }
+.kind .k-ic { color: var(--ink-2); }
+.alert .i { width: 16px; height: 16px; vertical-align: -3px; }
+.empty .i { width: 40px; height: 40px; color: var(--ink-3, #8A96A3); stroke-width: 1.6; }
+.x .i { width: 18px; height: 18px; }
+
+/* Anillo naranja = identidad verificada */
+.av.verified { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--brand); }
+.av-32.verified, .av-38.verified { box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px var(--brand); }
+
+/* Números de precios */
+.num, input.num { font-family: "Space Grotesk", "Outfit", system-ui, sans-serif; font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.01em; }

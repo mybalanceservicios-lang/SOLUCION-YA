@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Solución Ya" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="common.css" />
   <style>
     .conv { display: flex; gap: 12px; align-items: center; padding: 14px 16px; }
@@ -23,23 +23,56 @@
     .conv .txt b { display: block; }
     .conv .txt span { display: block; color: var(--ink-2); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .conv .right { text-align: right; font-size: 13px; }
+    .sec-title { font-size: 16px; margin: 18px 0 8px; }
+    #avisos { margin-bottom: 6px; }
+    .aviso { display: flex; gap: 12px; align-items: flex-start; padding: 13px 16px; text-decoration: none; color: inherit; }
+    .aviso + .aviso { border-top: 1px solid var(--line); }
+    .aviso .ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--field); color: var(--ink-2); flex: none; }
+    .aviso.new .ico { background: var(--brand-soft); color: var(--brand); }
+    .aviso .txt { flex: 1; min-width: 0; }
+    .aviso .txt b { display: block; }
+    .aviso .txt span { color: var(--ink-2); font-size: 14px; }
+    .aviso .when { font-size: 12px; color: var(--ink-3, #8A96A3); white-space: nowrap; }
+    .aviso.new .when::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); margin-right: 6px; }
   </style>
 </head>
 <body>
   <main class="wrap">
     <h1 style="margin:6px 0 4px">Mensajes</h1>
-    <p class="muted small" style="margin-bottom:14px">🔒 Por seguridad, en el chat no se pueden compartir teléfonos, emails ni redes: se ocultan solos. Todo se reserva y se paga por la app.</p>
+    <p class="muted small" style="margin-bottom:14px"><i data-ic=lock></i> Por seguridad, en el chat no se pueden compartir teléfonos, emails ni redes: se ocultan solos. Todo se reserva y se paga por la app.</p>
+    <section id="avisos" hidden>
+      <h2 class="sec-title">Avisos</h2>
+      <div class="card" id="avList"></div>
+    </section>
+    <h2 class="sec-title">Postulaciones</h2>
     <div id="list"><div class="skeleton"></div></div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="common.js"></script>
   <script>
+    const AV_ICON = { booking_paid: "calendar", direct_job: "bell", new_application: "message-circle" };
+    async function loadAvisos() {
+      const { data } = await sb.from("notifications").select("id,kind,title,body,link,created_at,read_at")
+        .eq("user_id", ME.user.id).order("created_at", { ascending: false }).limit(30);
+      if (!data || !data.length) return;
+      $("#avisos").hidden = false;
+      $("#avList").innerHTML = data.map((n) => `<a class="aviso${n.read_at ? "" : " new"}" href="${esc(n.link || "#")}">
+        <span class="ico"><i data-ic=${AV_ICON[n.kind] || "bell"}></i></span>
+        <span class="txt"><b>${esc(n.title)}</b><span>${esc(n.body)}</span></span>
+        <span class="when">${timeAgo(n.created_at)}</span></a>`).join("");
+      const unread = data.filter((n) => !n.read_at).map((n) => n.id);
+      if (unread.length) {
+        await sb.from("notifications").update({ read_at: new Date().toISOString() }).in("id", unread);
+        refreshUnread();
+      }
+    }
     const STATUS = { pending: ["Esperando respuesta", "pend"], accepted: ["Aceptada", "ver"], rejected: ["No elegida", "gray"], withdrawn: ["Retirada", "gray"] };
     (async () => {
       await loadMe().catch(() => null);
       renderTopbar();
       if (!(await requireLogin())) return;
+      loadAvisos();
       const box = $("#list");
       const worker = ME.profile && ME.profile.role === "worker";
       const sel = "id,initial_quote,quote_type,quote_max,visit_credited,status,created_at,message,job:jobs(id,title,trade_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)),worker:profiles!applications_worker_id_fkey(id,full_name,avatar_url)";
@@ -50,7 +83,7 @@
       // Los clientes ven las postulaciones a sus pedidos (la base solo les devuelve esas)
       const rows = (data || []).filter((a) => worker || (a.worker && a.worker.id !== ME.user.id));
       if (!rows.length) {
-        box.innerHTML = `<div class="card empty"><div>💬</div><b>Todavía no tenés conversaciones.</b>
+        box.innerHTML = `<div class="card empty"><div><i data-ic=message-circle></i></div><b>Todavía no tenés conversaciones.</b>
           <p class="small">${worker ? "Cuando te postules a un trabajo, la charla con el cliente aparece acá." : "Cuando un profesional se postule a tu pedido, aparece acá."}</p>
           <p style="margin-top:12px"><a class="btn sm" href="index.html?tab=trabajos${worker ? "" : "&nuevo=1"}">${worker ? "Ver trabajos" : "Publicar un pedido"}</a></p></div>`;
         return;
@@ -60,9 +93,9 @@
         const st = STATUS[a.status] || ["", "gray"];
         return `<div class="conv">${avatarHtml(other, 42)}
           <div class="txt"><b>${esc((other && other.full_name) || "Usuario")}</b><span>${esc((a.job && a.job.title) || "")}</span><span>${esc(a.message || "")}</span></div>
-          <div class="right"><span class="muted">${quoteLabel(a)}</span><br><b>${quoteText(a)}</b><br><span class="badge ${st[1]}">${st[0]}</span><br><span class="muted">${timeAgo(a.created_at)}</span></div></div>`;
+          <div class="right"><span class="muted">${quoteLabel(a)}</span><br><b class="num">${quoteText(a)}</b><br><span class="badge ${st[1]}">${st[0]}</span><br><span class="muted">${timeAgo(a.created_at)}</span></div></div>`;
       }).join("")}</div>
-      <p class="small muted center" style="margin-top:12px">💬 El chat en tiempo real se suma en el próximo paso.</p>`;
+      <p class="small muted center" style="margin-top:12px"><i data-ic=message-circle></i> El chat en tiempo real se suma en el próximo paso.</p>`;
     })();
   </script>
 </body>

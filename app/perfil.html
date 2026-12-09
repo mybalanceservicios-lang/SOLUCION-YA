@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Solución Ya" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="common.css" />
   <style>
     .cover { height: 120px; border-radius: var(--radius) var(--radius) 0 0; background: linear-gradient(120deg, var(--brand), #FFB13B); background-size: cover; background-position: center; }
@@ -82,24 +82,24 @@
     }
 
     function notFound() {
-      main.innerHTML = `<div class="card empty"><div>🔍</div><b>No encontramos este perfil.</b><p class="small"><a href="index.html">Volver al inicio</a></p></div>`;
+      main.innerHTML = `<div class="card empty"><div><i data-ic=search></i></div><b>No encontramos este perfil.</b><p class="small"><a href="index.html">Volver al inicio</a></p></div>`;
     }
 
     function render() {
       const own = ME && ME.user.id === P.id;
       const worker = P.role === "worker";
-      const ver = P.verification_status === "approved" ? '<span class="badge ver">✓ Identidad verificada</span>'
-        : own && P.verification_status === "pending" ? '<span class="badge pend">⏳ Verificación en revisión</span>' : "";
+      const ver = P.verification_status === "approved" ? '<span class="badge ver"><i data-ic=check></i> Identidad verificada</span>'
+        : own && P.verification_status === "pending" ? '<span class="badge pend"><i data-ic=hourglass></i> Verificación en revisión</span>' : "";
       const rating = P.rating_count ? `${Number(P.rating_avg).toFixed(1).replace(".", ",")} ★` : "—";
       main.innerHTML = `
         <section class="card">
           <div class="cover" ${P.cover_url ? `style="background-image:url('${esc(P.cover_url)}')"` : ""}></div>
           <div class="pbody">
             <div class="ptop">${avatarHtml(P, 56).replace("av-56", "")}
-              <div class="pbtns">${own ? '<a class="btn ghost sm" href="registro.html?paso=datos">✏️ Editar</a>' : ""}
-                <button class="btn ghost sm" id="share" aria-label="Compartir perfil">↗️</button></div></div>
+              <div class="pbtns">${own ? '<a class="btn ghost sm" href="registro.html?paso=datos"><i data-ic=pencil></i> Editar</a>' : ""}
+                <button class="btn ghost sm" id="share" aria-label="Compartir perfil"><i data-ic=share-2></i></button></div></div>
             <div class="pname">${esc(P.full_name || "Usuario")} ${ver}</div>
-            <div class="pmeta">${worker && P.trades.length ? P.trades.map((t) => esc(t.emoji + " " + t.name)).join(" · ") + "<br>" : ""}📍 ${esc(shortZone(P.zone) || "Sin zona")}${worker && P.service_radius_km ? ` · hasta ${P.service_radius_km} km` : ""}</div>
+            <div class="pmeta">${worker && P.trades.length ? P.trades.map((t) => `<i data-ic=${t.icon}></i> ` + esc(t.name)).join(" · ") + "<br>" : ""}<i data-ic=map-pin></i> ${esc(shortZone(P.zone) || "Sin zona")}${worker && P.service_radius_km ? ` · hasta ${P.service_radius_km} km` : ""}</div>
             <div class="stats">
               <div><b>${rating}</b><span>${P.rating_count ? P.rating_count + " reseñas" : "Sin reseñas"}</span></div>
               <div><b>${worker ? P.jobs_completed : posts.length}</b><span>${worker ? "trabajos" : "publicaciones"}</span></div>
@@ -108,14 +108,14 @@
             ${P.bio ? `<p class="bio">${esc(P.bio)}</p>` : ""}
             ${!own && worker ? `<div class="cta">
               <button class="btn ${following ? "ghost" : "dark"}" id="follow">${following ? "Siguiendo" : "Seguir"}</button>
-              <button class="btn" id="contact">💬 Pedir presupuesto</button></div>` : ""}
+              <button class="btn" id="contact"><i data-ic=message-circle></i> Pedir presupuesto</button></div>` : ""}
           </div>
         </section>
         ${own ? ownBox() : ""}
         <div class="ptabs" role="tablist">
-          <button class="ptab" role="tab" data-t="pubs" aria-selected="true">📸 Publicaciones</button>
-          <button class="ptab" role="tab" data-t="revs" aria-selected="false">⭐ Reseñas</button>
-          <button class="ptab" role="tab" data-t="info" aria-selected="false">ℹ️ Info</button>
+          <button class="ptab" role="tab" data-t="pubs" aria-selected="true"><i data-ic=images></i> Publicaciones</button>
+          <button class="ptab" role="tab" data-t="revs" aria-selected="false"><i data-ic=star></i> Reseñas</button>
+          <button class="ptab" role="tab" data-t="info" aria-selected="false">ℹ Info</button>
         </div>
         <section id="tabBody"></section>`;
       $$(".ptab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.t)));
@@ -126,8 +126,8 @@
     }
 
     function ownBox() {
-      if (P.role !== "worker") return `<div class="card own-box"><span style="font-size:26px">📣</span><div class="small"><b>¿Necesitás a alguien?</b><br><span class="muted">Publicá tu pedido y recibí presupuestos.</span></div><a class="btn sm" style="margin-left:auto" href="index.html?tab=trabajos&nuevo=1">Publicar</a></div>`;
-      if (P.verification_status !== "approved") return `<div class="card own-box"><span style="font-size:26px">🪪</span><div class="small"><b>${P.verification_status === "pending" ? "Tu identidad está en revisión" : "Verificá tu identidad"}</b><br><span class="muted">${P.verification_status === "pending" ? "Te avisamos en 24 a 48 h." : "Sin verificación no podés postularte a trabajos."}</span></div>${P.verification_status === "pending" ? "" : '<a class="btn sm" style="margin-left:auto" href="registro.html?paso=verificacion">Verificar</a>'}</div>`;
+      if (P.role !== "worker") return `<div class="card own-box"><span style="font-size:26px"><i data-ic=megaphone></i></span><div class="small"><b>¿Necesitás a alguien?</b><br><span class="muted">Publicá tu pedido y recibí presupuestos.</span></div><a class="btn sm" style="margin-left:auto" href="index.html?tab=trabajos&nuevo=1">Publicar</a></div>`;
+      if (P.verification_status !== "approved") return `<div class="card own-box"><span style="font-size:26px"><i data-ic=id-card></i></span><div class="small"><b>${P.verification_status === "pending" ? "Tu identidad está en revisión" : "Verificá tu identidad"}</b><br><span class="muted">${P.verification_status === "pending" ? "Te avisamos en 24 a 48 h." : "Sin verificación no podés postularte a trabajos."}</span></div>${P.verification_status === "pending" ? "" : '<a class="btn sm" style="margin-left:auto" href="registro.html?paso=verificacion">Verificar</a>'}</div>`;
       return "";
     }
 
@@ -137,19 +137,19 @@
       const own = ME && ME.user.id === P.id;
       if (t === "pubs") {
         if (!posts.length) {
-          box.innerHTML = `<div class="card empty"><div>📸</div><b>${own ? "Todavía no publicaste trabajos" : "Todavía no hay publicaciones"}</b>${own && P.role === "worker" ? '<p class="small" style="margin-top:8px"><a class="btn sm" href="index.html?tab=publicaciones">Publicar un trabajo</a></p>' : ""}</div>`;
+          box.innerHTML = `<div class="card empty"><div><i data-ic=images></i></div><b>${own ? "Todavía no publicaste trabajos" : "Todavía no hay publicaciones"}</b>${own && P.role === "worker" ? '<p class="small" style="margin-top:8px"><a class="btn sm" href="index.html?tab=publicaciones">Publicar un trabajo</a></p>' : ""}</div>`;
           return;
         }
         box.innerHTML = `<div class="grid3">${posts.map((p, i) => {
           const img = (p.media_urls || []).find((u) => /^https:\/\//.test(u));
-          return `<button data-i="${i}" aria-label="Ver publicación">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<div class="txt">${esc((p.body || "").slice(0, 90))}</div>`}${(p.media_urls || []).length > 1 ? '<span class="multi">🗂️</span>' : ""}</button>`;
+          return `<button data-i="${i}" aria-label="Ver publicación">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<div class="txt">${esc((p.body || "").slice(0, 90))}</div>`}${(p.media_urls || []).length > 1 ? '<span class="multi"><i data-ic=layers></i></span>' : ""}</button>`;
         }).join("")}</div>`;
         $$(".grid3 button", box).forEach((b) => b.addEventListener("click", () => postModal(posts[b.dataset.i])));
       } else if (t === "revs") {
         box.innerHTML = '<div class="skeleton"></div>';
         sb.from("reviews").select("id,punctuality,cleanliness,price,quality,comment,reply,created_at,reviewer:profiles!reviews_reviewer_id_fkey(id,full_name,avatar_url)")
           .eq("reviewee_id", P.id).order("created_at", { ascending: false }).limit(50).then(({ data, error }) => {
-            if (error || !data || !data.length) { box.innerHTML = `<div class="card empty"><div>⭐</div><b>Todavía no tiene reseñas.</b><p class="small">Solo pueden opinar quienes contrataron y pagaron por la app.</p></div>`; return; }
+            if (error || !data || !data.length) { box.innerHTML = `<div class="card empty"><div><i data-ic=star></i></div><b>Todavía no tiene reseñas.</b><p class="small">Solo pueden opinar quienes contrataron y pagaron por la app.</p></div>`; return; }
             box.innerHTML = `<div class="card">${data.map((r) => {
               const avg = (r.punctuality + r.cleanliness + r.price + r.quality) / 4;
               return `<div class="review"><div style="display:flex;gap:10px;align-items:center">${avatarHtml(r.reviewer, 38)}<div><b>${esc((r.reviewer && r.reviewer.full_name) || "Cliente")}</b><div class="small"><span class="stars">${"★".repeat(Math.round(avg))}${"☆".repeat(5 - Math.round(avg))}</span> <span class="muted">${timeAgo(r.created_at)}</span></div></div></div>
@@ -161,18 +161,18 @@
       } else {
         const since = new Date(P.created_at).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
         box.innerHTML = `<div class="card info">
-          <div>📅 <span>En Solución Ya desde ${esc(since)}</span></div>
-          ${P.role === "worker" ? `<div>🧰 <span>${P.years_experience != null ? P.years_experience + " años de experiencia" : "Experiencia sin cargar"}</span></div>
-          <div>✅ <span>${P.jobs_completed} trabajos completados por la app</span></div>
-          <div>🪪 <span>${P.verification_status === "approved" ? "DNI y selfie verificados" : "Identidad todavía sin verificar"}</span></div>` : ""}
-          <div>🔒 <span>Para tu seguridad, los datos de contacto no se muestran. Todo se habla y se paga por la app.</span></div></div>`;
+          <div><i data-ic=calendar></i> <span>En Solución Ya desde ${esc(since)}</span></div>
+          ${P.role === "worker" ? `<div><i data-ic=briefcase></i> <span>${P.years_experience != null ? P.years_experience + " años de experiencia" : "Experiencia sin cargar"}</span></div>
+          <div><i data-ic=circle-check></i> <span>${P.jobs_completed} trabajos completados por la app</span></div>
+          <div><i data-ic=id-card></i> <span>${P.verification_status === "approved" ? "DNI y selfie verificados" : "Identidad todavía sin verificar"}</span></div>` : ""}
+          <div><i data-ic=lock></i> <span>Para tu seguridad, los datos de contacto no se muestran. Todo se habla y se paga por la app.</span></div></div>`;
       }
     }
 
     function postModal(p) {
       const t = tradeById(p.trade_id);
       const imgs = (p.media_urls || []).filter((u) => /^https:\/\//.test(u));
-      openModal(t ? t.emoji + " " + t.name : "Publicación", `
+      openModal(t ? t.name : "Publicación", `
         ${imgs.length ? `<div style="display:grid;gap:6px;margin-bottom:12px">${imgs.map((u) => `<img src="${esc(u)}" alt="" style="width:100%;border-radius:12px">`).join("")}</div>` : ""}
         ${p.body ? `<p style="white-space:pre-wrap">${esc(p.body)}</p>` : ""}
         <p class="small muted" style="margin-top:8px">${timeAgo(p.created_at)}</p>`);
@@ -196,12 +196,12 @@
       const m = openModal(`Pedir presupuesto a ${first}`, `
         <form class="form" id="cf" novalidate>
           ${kindPickerHtml()}
-          <label class="f">Oficio <select id="ct">${(P.trades.length ? P.trades : TRADES).map((t) => `<option value="${t.id}">${t.emoji} ${esc(t.name)}</option>`).join("")}</select></label>
+          <label class="f">Oficio <select id="ct">${(P.trades.length ? P.trades : TRADES).map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></label>
           <label class="f">¿Qué necesitás? <input id="ctitle" maxlength="90" placeholder="Ej: Service de aire y carga de gas"></label>
           <label class="f">Detalles <textarea id="cdesc" maxlength="1200" placeholder="Contá qué pasa, medidas, marca, cuándo lo necesitás…"></textarea></label>
           <label class="f">Zona <select id="czone">${zoneOptions(ME.profile.zone)}</select></label>
-          <p class="alert info small">🔒 ${first} te responde con un presupuesto por la app. Por seguridad no se comparten teléfonos: se reserva y se paga por acá.</p>
-          <p class="small muted">Si el profesional no aparece, se te devuelve todo. ${cancelPolicyLink()}</p>
+          <p class="alert info small"><i data-ic=lock></i> ${first} te responde con un presupuesto por la app. Por seguridad no se comparten teléfonos: se reserva y se paga por acá.</p>
+          <p class="small muted">Reservás pagando el 15 % por la app; si el profesional no aparece, se te devuelve toda la reserva. ${cancelPolicyLink()}</p>
           <p class="alert err" id="cerr" hidden></p>
           <button class="btn block" id="cgo">Enviar pedido</button>
         </form>`);
