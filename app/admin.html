@@ -13,68 +13,356 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="common.css" />
   <style>
-    .sec-title { font-size: 17px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+    .atabs { display: flex; gap: 6px; overflow-x: auto; margin: 12px -4px 4px; padding: 0 4px 6px; scrollbar-width: none; }
+    .atabs::-webkit-scrollbar { display: none; }
+    .atab { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 700; font-size: 14px; color: var(--ink-2); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+    .atab[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .atab .n { background: var(--brand); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; }
+    .sec-title { font-size: 16px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sec-title .muted { font-weight: 500; font-size: 13px; }
     .row { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: center; padding: 14px 16px; }
     .row + .row { border-top: 1px solid var(--line); }
     .row .txt b { display: block; }
-    .row .txt span { color: var(--ink-2); font-size: 14px; }
-    .row .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .row .txt .l { color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+    .row .txt .l b { display: inline; color: var(--ink); }
+    .row .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
     .wa { background: #1FAF54; box-shadow: none; }
     .row.done { opacity: .5; }
+    .empty-s { padding: 16px; color: var(--ink-2); font-size: 14px; display: flex; gap: 8px; align-items: center; }
+    .imgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+    .imgs a { display: block; aspect-ratio: 3/4; border-radius: 10px; overflow: hidden; background: #EEE; }
+    .imgs img { width: 100%; height: 100%; object-fit: cover; }
+    .imgs small { display: block; text-align: center; font-size: 12px; color: var(--ink-2); }
+    .search { width: 100%; margin-bottom: 8px; }
+    .ledger { font-size: 14px; }
+    .ledger div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+    .pos { color: #15803D; } .neg { color: #B91C1C; }
+    .ev { white-space: pre-line; }
     @media (max-width: 520px) { .row { grid-template-columns: 1fr; } .row .acts { justify-content: flex-start; } }
   </style>
 </head>
 <body>
   <main class="wrap">
-    <h1 style="margin:6px 0 4px">Panel de admin</h1>
-    <p class="muted small">Solo lo ven las cuentas con rol de administrador.</p>
-
-    <h2 class="sec-title"><i data-ic=bell></i> Avisos para mandar por WhatsApp</h2>
-    <p class="small muted" style="margin-bottom:8px">Cuando reservan o le piden un trabajo directo a un profesional, aparece acá. Tocá <b>WhatsApp</b> (se abre con el mensaje escrito) y después <b>Listo</b>.</p>
-    <div id="wa"><div class="skeleton"></div></div>
+    <h1 style="margin:6px 0 0">Panel de admin</h1>
+    <div class="atabs" role="tablist">
+      <button class="atab" data-t="reservas"><i data-ic=calendar></i> Reservas <span class="n" hidden></span></button>
+      <button class="atab" data-t="verificaciones"><i data-ic=id-card></i> Verificaciones <span class="n" hidden></span></button>
+      <button class="atab" data-t="retiros"><i data-ic=wallet></i> Retiros <span class="n" hidden></span></button>
+      <button class="atab" data-t="profesionales"><i data-ic=users></i> Profesionales</button>
+      <button class="atab" data-t="avisos"><i data-ic=bell></i> Avisos</button>
+    </div>
+    <section id="body"><div class="skeleton"></div></section>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="common.js"></script>
   <script>
+    const body = $("#body");
+    const SITE = location.origin + location.pathname.replace(/admin\.html$/, "");
+    const TZ = "America/Argentina/Buenos_Aires";
+
     // +5411... → 54911... (WhatsApp necesita el 9 de celular en Argentina)
     function waNumber(phone) {
       let d = String(phone || "").replace(/\D/g, "");
       if (d.startsWith("54") && !d.startsWith("549")) d = "549" + d.slice(2);
       return d;
     }
-    const SITE = location.origin + location.pathname.replace(/admin\.html$/, "");
+    // 5491122223333 → 11 2222-3333
+    function prettyPhone(phone) {
+      const d = String(phone || "").replace(/\D/g, "").replace(/^549?/, "");
+      if (d.length === 10) return `${d.slice(0, 2)} ${d.slice(2, 6)}-${d.slice(6)}`;
+      return phone || "sin teléfono";
+    }
+    function whenText(iso) {
+      if (!iso) return "a coordinar";
+      const d = new Date(iso);
+      const day = (x) => x.toLocaleDateString("en-CA", { timeZone: TZ });
+      const rel = day(d) === day(new Date()) ? "hoy " : day(d) === day(new Date(Date.now() + 864e5)) ? "mañana " : "";
+      const wd = d.toLocaleDateString("es-AR", { weekday: "long", timeZone: TZ });
+      const dm = d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", timeZone: TZ });
+      const hm = d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: TZ });
+      return `${rel}${wd} ${dm} a las ${hm}`;
+    }
+    const first = (n) => String(n || "").split(" ")[0] || "";
+    const zoneOf = (p) => shortZone(((p && p.zone) || "").split(",")[0]);
 
-    async function loadWa() {
-      const box = $("#wa");
-      const { data, error } = await sb.from("notifications")
-        .select("id,kind,title,body,link,created_at,user_id,user:profiles!notifications_user_id_fkey(full_name)")
-        .eq("whatsapp_status", "pending").order("created_at", { ascending: true }).limit(100);
-      if (error) { box.innerHTML = `<p class="alert err">${esc(friendlyError(error))}</p>`; return; }
-      if (!data.length) { box.innerHTML = `<div class="card empty"><div><i data-ic=circle-check></i></div><b>No hay avisos pendientes.</b></div>`; return; }
-      const ids = [...new Set(data.map((n) => n.user_id))];
-      const { data: contacts } = await sb.from("private_contacts").select("user_id,phone").in("user_id", ids);
-      const phoneOf = Object.fromEntries((contacts || []).map((c) => [c.user_id, c.phone]));
-      box.innerHTML = `<div class="card">${data.map((n) => {
-        const name = (n.user && n.user.full_name) || "Profesional";
-        const first = name.split(" ")[0];
-        const msg = `Hola ${first}, te escribimos de Solución Ya. ${n.title} ${n.body} Entrá a la app para verlo: ${SITE}${n.link || ""}`;
-        const num = waNumber(phoneOf[n.user_id]);
-        return `<div class="row" data-id="${n.id}">
-          <div class="txt"><b>${esc(name)} · ${esc(n.title)}</b><span>${esc(n.body)}</span><br><span class="small">${num ? "+" + esc(num) : "Sin WhatsApp cargado"} · ${timeAgo(n.created_at)}</span></div>
-          <div class="acts">
-            ${num ? `<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(msg)}"><i data-ic=message-circle></i> WhatsApp</a>` : ""}
-            <button class="btn sm ghost" data-done="${n.id}"><i data-ic=check></i> Listo</button>
-            <button class="btn sm ghost" data-skip="${n.id}" title="No mandar">Omitir</button>
-          </div></div>`;
-      }).join("")}</div>`;
-      $$("[data-done],[data-skip]", box).forEach((b) => b.addEventListener("click", async () => {
-        const id = b.dataset.done || b.dataset.skip;
-        const { error } = await sb.from("notifications").update({ whatsapp_status: b.dataset.done ? "sent" : "skipped" }).eq("id", id);
-        if (error) return toast(friendlyError(error));
-        b.closest(".row").classList.add("done");
-        b.closest(".acts").innerHTML = `<span class="badge ${b.dataset.done ? "ver" : "gray"}">${b.dataset.done ? "Enviado" : "Omitido"}</span>`;
+    async function phonesFor(ids) {
+      ids = [...new Set(ids.filter(Boolean))];
+      if (!ids.length) return {};
+      const { data } = await sb.from("private_contacts").select("user_id,phone").in("user_id", ids);
+      return Object.fromEntries((data || []).map((c) => [c.user_id, c.phone]));
+    }
+    function errBox(error) { body.innerHTML = `<p class="alert err">${esc(friendlyError(error))}</p>`; }
+    function section(title, hint, rows, emptyText) {
+      return `<h2 class="sec-title">${title}${hint ? ` <span class="muted">${hint}</span>` : ""}</h2>
+        <div class="card">${rows.length ? rows.join("") : `<div class="empty-s"><i data-ic=circle-check></i> ${emptyText}</div>`}</div>`;
+    }
+    function setCount(tab, n) {
+      const el = $(`.atab[data-t="${tab}"] .n`);
+      if (!el) return;
+      el.hidden = !n; el.textContent = n;
+    }
+
+    // ---------------------------------------------------------------- Reservas
+    const BOOKING_SEL = "id,kind,status,amount,deposit_amount,worker_fee,worker_advance,balance_in_person,scheduled_for,paid_at,worker_notified_at,refund_amount,refund_status,worker_compensation,cancelled_by,dispute_reason,auto_release_at,created_at,client_id,worker_id,fee_waived,is_repeat," +
+      "job:jobs(title,trade_id,zone),client:profiles!bookings_client_id_fkey(full_name,zone),worker:profiles!bookings_worker_id_fkey(full_name,zone)";
+
+    function bookingLines(b, ph) {
+      const t = b.job && tradeById(b.job.trade_id);
+      return `<div class="l"><b>Servicio:</b> ${esc(t ? t.name : "")} — ${esc(b.job ? b.job.title : "")}${b.kind === "diagnosis" ? ' <span class="badge diag">Diagnóstico</span>' : ""}</div>
+        <div class="l"><b>Fecha:</b> ${esc(whenText(b.scheduled_for))}</div>
+        <div class="l"><b>Cliente:</b> ${esc(b.client ? b.client.full_name : "")} · ${esc(zoneOf(b.client) || (b.job && b.job.zone) || "")} · ${esc(prettyPhone(ph[b.client_id]))}</div>
+        <div class="l"><b>Profesional:</b> ${esc(b.worker ? b.worker.full_name : "")} · ${esc(prettyPhone(ph[b.worker_id]))}</div>
+        <div class="l"><b>Presupuesto:</b> <span class="num">${money(b.amount)}</span> · <b>Reserva:</b> <span class="num">${money(b.deposit_amount)}</span>${b.fee_waived ? ' <span class="badge brand">Fundador 0 %</span>' : b.is_repeat ? ' <span class="badge gray">Repite 5 %</span>' : ""}</div>`;
+    }
+
+    function waToWorker(b, ph) {
+      const t = b.job && tradeById(b.job.trade_id);
+      const service = (b.job && b.job.title) || (t && t.name) || "un trabajo";
+      const zone = zoneOf(b.client) || (b.job && b.job.zone) || "";
+      const msg = `Hola ${first(b.worker && b.worker.full_name)}, te escribo de Solución Ya. ` +
+        `Te contrataron para ${b.kind === "diagnosis" ? "una visita de diagnóstico: " : ""}${service.toLowerCase()} ${whenText(b.scheduled_for)}${zone ? " en " + zone : ""}. ` +
+        `Quien te contrató es ${first(b.client && b.client.full_name)}, su número es ${prettyPhone(ph[b.client_id])}. ` +
+        (b.kind === "diagnosis" ? "La visita ya está paga por la app. " : `El resto (${money(b.balance_in_person)}) te lo paga en mano. `) + "¡Éxitos!";
+      const num = waNumber(ph[b.worker_id]);
+      return num ? `<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(msg)}"><i data-ic=message-circle></i> Avisar por WhatsApp</a>` : '<span class="badge pend">Sin WhatsApp</span>';
+    }
+
+    async function loadReservas() {
+      const [{ data: bs, error }, { data: direct }] = await Promise.all([
+        sb.from("bookings").select(BOOKING_SEL)
+          .or("status.in.(pending_payment,paid,done_by_worker,disputed,no_show_reported),refund_status.eq.pending")
+          .order("scheduled_for", { ascending: true, nullsFirst: false }).limit(200),
+        sb.from("notifications").select("id,title,body,link,created_at,user_id,user:profiles!notifications_user_id_fkey(full_name)")
+          .eq("kind", "direct_job").eq("whatsapp_status", "pending").order("created_at").limit(50)
+      ]);
+      if (error) return errBox(error);
+      const ph = await phonesFor([...bs.flatMap((b) => [b.client_id, b.worker_id]), ...(direct || []).map((n) => n.user_id)]);
+      const row = (b, acts) => `<div class="row" data-id="${b.id}"><div class="txt">${bookingLines(b, ph)}</div><div class="acts">${acts}</div></div>`;
+
+      const toNotify = bs.filter((b) => b.status === "paid" && !b.worker_notified_at);
+      const toCollect = bs.filter((b) => b.status === "pending_payment");
+      const problems = bs.filter((b) => b.status === "disputed" || b.status === "no_show_reported");
+      const refunds = bs.filter((b) => b.refund_status === "pending");
+      const active = bs.filter((b) => (b.status === "paid" && b.worker_notified_at) || b.status === "done_by_worker");
+      setCount("reservas", toNotify.length + toCollect.length + problems.length + refunds.length + (direct || []).length);
+
+      body.innerHTML =
+        section("<i data-ic=bell></i> Avisar al profesional", "reservas pagadas", toNotify.map((b) => row(b,
+          `${waToWorker(b, ph)}<button class="btn sm ghost" data-notified="${b.id}"><i data-ic=check></i> Avisado</button>`)), "Ninguna reserva sin avisar.") +
+        section("<i data-ic=wallet></i> Reservas por cobrar", "confirmá cuando te llegue la transferencia", toCollect.map((b) => row(b,
+          `<button class="btn sm" data-paid="${b.id}"><i data-ic=check></i> Confirmar pago</button>`)), "No hay reservas esperando pago.") +
+        section("<i data-ic=triangle-alert></i> Reclamos y problemas", "", problems.map((b) => row(b,
+          `<span class="small">${b.status === "disputed" ? "Reclamo" : "No se presentó"}${b.dispute_reason ? ": " + esc(b.dispute_reason) : ""}</span>
+           <button class="btn sm ghost" data-release="${b.id}">Pagar al profesional</button>
+           <button class="btn sm ghost" data-refund="${b.id}">Devolver al cliente</button>`)), "Sin reclamos abiertos.") +
+        section("<i data-ic=undo-2></i> Devoluciones para hacer", "", refunds.map((b) => row(b,
+          `<span class="small">Devolver <b class="num">${money(b.refund_amount)}</b> a ${esc(first(b.client && b.client.full_name))}</span>
+           <button class="btn sm" data-refunded="${b.id}"><i data-ic=check></i> Devuelto</button>`)), "No hay devoluciones pendientes.") +
+        section("<i data-ic=send></i> Pedidos directos", "le pidieron un trabajo a un profesional", (direct || []).map((n) => {
+          const num = waNumber(ph[n.user_id]);
+          const msg = `Hola ${first(n.user && n.user.full_name)}, te escribo de Solución Ya. ${n.title} ${n.body} Entrá a la app para verlo: ${SITE}${n.link || ""}`;
+          return `<div class="row"><div class="txt"><b>${esc((n.user && n.user.full_name) || "")} · ${esc(n.title)}</b><div class="l">${esc(n.body)}</div></div>
+            <div class="acts">${num ? `<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(msg)}"><i data-ic=message-circle></i> WhatsApp</a>` : ""}
+            <button class="btn sm ghost" data-ndone="${n.id}"><i data-ic=check></i> Avisado</button></div></div>`;
+        }), "Nada pendiente.") +
+        section("<i data-ic=clock></i> En curso", "", active.map((b) => row(b,
+          `<span class="badge ${b.status === "done_by_worker" ? "ver" : "gray"}">${b.status === "done_by_worker" ? "Terminado · se libera " + esc(whenText(b.auto_release_at)) : "Avisado ✓"}</span>`)), "Nada en curso.");
+
+      const upd = async (id, patch, btn, label) => {
+        btn.disabled = true;
+        const { error } = await sb.from("bookings").update(patch).eq("id", id);
+        if (error) { btn.disabled = false; return toast(friendlyError(error)); }
+        const r = btn.closest(".row"); r.classList.add("done");
+        $(".acts", r).innerHTML = `<span class="badge ver">${label}</span>`;
+      };
+      $$("[data-notified]").forEach((b) => b.addEventListener("click", () => upd(b.dataset.notified, { worker_notified_at: new Date().toISOString() }, b, "Avisado ✓")));
+      $$("[data-paid]").forEach((b) => b.addEventListener("click", () => {
+        const ref = prompt("Referencia de la transferencia (opcional):", "");
+        if (ref === null) return;
+        upd(b.dataset.paid, { status: "paid", payment_ref: ref || null }, b, "Pago confirmado");
       }));
+      $$("[data-release]").forEach((b) => b.addEventListener("click", () => {
+        if (confirm("¿Cerrar el reclamo a favor del profesional? Se le acredita el adelanto.")) upd(b.dataset.release, { status: "released" }, b, "Pagado al profesional");
+      }));
+      $$("[data-refund]").forEach((b) => b.addEventListener("click", () => {
+        const bk = bs.find((x) => x.id === b.dataset.refund);
+        if (confirm(`¿Devolver ${money(bk.deposit_amount)} al cliente?`)) upd(bk.id, { status: "refunded", refund_amount: bk.deposit_amount, refund_status: "pending" }, b, "Devolución pendiente");
+      }));
+      $$("[data-refunded]").forEach((b) => b.addEventListener("click", () => upd(b.dataset.refunded, { refund_status: "done" }, b, "Devuelto ✓")));
+      $$("[data-ndone]").forEach((b) => b.addEventListener("click", async () => {
+        const { error } = await sb.from("notifications").update({ whatsapp_status: "sent" }).eq("id", b.dataset.ndone);
+        if (error) return toast(friendlyError(error));
+        b.closest(".row").classList.add("done"); b.closest(".acts").innerHTML = '<span class="badge ver">Avisado ✓</span>';
+      }));
+    }
+
+    // ---------------------------------------------------------- Verificaciones
+    async function loadVerificaciones() {
+      const { data, error } = await sb.from("verifications")
+        .select("id,worker_id,dni_front_path,dni_back_path,selfie_path,created_at,worker:profiles!verifications_worker_id_fkey(full_name,zone)")
+        .eq("status", "pending").order("created_at").limit(50);
+      if (error) return errBox(error);
+      setCount("verificaciones", data.length);
+      const ph = await phonesFor(data.map((v) => v.worker_id));
+      const urls = {};
+      await Promise.all(data.flatMap((v) => ["dni_front_path", "dni_back_path", "selfie_path"].map(async (k) => {
+        if (!v[k]) return;
+        const { data: s } = await sb.storage.from("verifications").createSignedUrl(v[k], 3600);
+        urls[v.id + k] = s && s.signedUrl;
+      })));
+      body.innerHTML = section("<i data-ic=id-card></i> Identidades para aprobar", "compará la cara de la selfie con la del DNI", data.map((v) => `
+        <div class="row" style="grid-template-columns:1fr"><div class="txt">
+          <b>${esc((v.worker && v.worker.full_name) || "Profesional")}</b>
+          <div class="l">${esc(zoneOf(v.worker))} · ${esc(prettyPhone(ph[v.worker_id]))} · <a href="perfil.html?id=${esc(v.worker_id)}" target="_blank">ver perfil</a> · ${timeAgo(v.created_at)}</div>
+          <div class="imgs">${[["dni_front_path", "DNI frente"], ["dni_back_path", "DNI dorso"], ["selfie_path", "Selfie"]].map(([k, l]) =>
+            `<div><a href="${esc(urls[v.id + k] || "#")}" target="_blank" rel="noopener">${urls[v.id + k] ? `<img src="${esc(urls[v.id + k])}" alt="${l}">` : ""}</a><small>${l}</small></div>`).join("")}</div>
+          <label class="small"><b>Nombre completo como figura en el DNI</b> (sirve para controlar la cuenta de los retiros)
+            <input class="input" data-dni="${v.id}" placeholder="Ej: Carlos Alberto Ruiz" value="${esc((v.worker && v.worker.full_name) || "")}"></label>
+          <div class="acts" style="justify-content:flex-start;margin-top:10px">
+            <button class="btn sm" data-approve="${v.id}"><i data-ic=check></i> Aprobar</button>
+            <button class="btn sm ghost" data-reject="${v.id}"><i data-ic=x></i> Rechazar</button></div>
+        </div></div>`), "No hay verificaciones pendientes.");
+      $$("[data-approve]").forEach((b) => b.addEventListener("click", async () => {
+        const name = $(`[data-dni="${b.dataset.approve}"]`).value.trim();
+        if (name.split(/\s+/).length < 2) return toast("Escribí nombre y apellido como en el DNI");
+        const { error } = await sb.from("verifications").update({ status: "approved", dni_full_name: name }).eq("id", b.dataset.approve);
+        if (error) return toast(friendlyError(error));
+        toast("Aprobado"); loadVerificaciones();
+      }));
+      $$("[data-reject]").forEach((b) => b.addEventListener("click", async () => {
+        const why = prompt("¿Por qué lo rechazás? (lo va a ver el profesional)", "La foto del DNI no se lee bien");
+        if (!why) return;
+        const { error } = await sb.from("verifications").update({ status: "rejected", notes: why }).eq("id", b.dataset.reject);
+        if (error) return toast(friendlyError(error));
+        toast("Rechazado"); loadVerificaciones();
+      }));
+    }
+
+    // ----------------------------------------------------------------- Retiros
+    async function loadRetiros() {
+      const { data, error } = await sb.from("withdrawals")
+        .select("*,worker:profiles!withdrawals_worker_id_fkey(full_name)").order("requested_at", { ascending: false }).limit(80);
+      if (error) return errBox(error);
+      const open = data.filter((w) => w.status === "requested").reverse();
+      const done = data.filter((w) => w.status !== "requested").slice(0, 30);
+      setCount("retiros", open.length);
+      const ph = await phonesFor(open.map((w) => w.worker_id));
+      const due = (w) => new Date(w.due_at) < new Date() ? `<span class="badge pend">Vencido · era ${esc(whenText(w.due_at))}</span>` : `Pagar antes del ${esc(whenText(w.due_at))}`;
+      body.innerHTML =
+        section("<i data-ic=wallet></i> Retiros para transferir", "", open.map((w) => `
+          <div class="row"><div class="txt">
+            <div class="l"><b>${esc((w.worker && w.worker.full_name) || "")}</b> · ${esc(prettyPhone(ph[w.worker_id]))}</div>
+            <div class="l"><b>Monto:</b> <span class="num" style="font-size:18px;font-weight:700;color:var(--ink)">${money(w.amount)}</span></div>
+            <div class="l"><b>CBU/alias:</b> ${esc(w.cbu_alias)}</div>
+            <div class="l"><b>Titular:</b> ${esc(w.holder_name)} ${w.name_matches ? '<span class="badge ver"><i data-ic=check></i> Coincide con el DNI</span>' : `<span class="badge pend">No coincide con el DNI${w.dni_name ? " (" + esc(w.dni_name) + ")" : ""}</span>`}</div>
+            <div class="l small">${due(w)}</div></div>
+            <div class="acts"><button class="btn sm" data-wpaid="${w.id}"><i data-ic=check></i> Transferido</button>
+              <button class="btn sm ghost" data-wrej="${w.id}">Rechazar</button></div></div>`), "No hay retiros pendientes.") +
+        section("<i data-ic=history></i> Últimos procesados", "", done.map((w) => `
+          <div class="row"><div class="txt"><div class="l"><b>${esc((w.worker && w.worker.full_name) || "")}</b> · <span class="num">${money(w.amount)}</span> · ${esc(w.cbu_alias)}</div>
+          <div class="l small">${w.status === "paid" ? "Transferido" : "Rechazado: " + esc(w.reject_reason || "")} · ${timeAgo(w.processed_at)}${w.transfer_ref ? " · op. " + esc(w.transfer_ref) : ""}</div></div>
+          <div class="acts"><span class="badge ${w.status === "paid" ? "ver" : "gray"}">${w.status === "paid" ? "Pagado" : "Rechazado"}</span></div></div>`), "Todavía nada.");
+      const act = async (id, action, note) => {
+        const { error } = await sb.rpc("admin_process_withdrawal", { p_id: id, p_action: action, p_note: note || null });
+        if (error) return toast(friendlyError(error));
+        toast(action === "paid" ? "Marcado como transferido" : "Rechazado: la plata volvió a su saldo"); loadRetiros();
+      };
+      $$("[data-wpaid]").forEach((b) => b.addEventListener("click", () => {
+        const ref = prompt("Número de operación de la transferencia (opcional):", "");
+        if (ref !== null) act(b.dataset.wpaid, "paid", ref);
+      }));
+      $$("[data-wrej]").forEach((b) => b.addEventListener("click", () => {
+        const why = prompt("Motivo (lo ve el profesional):", "La cuenta no está a nombre del titular del DNI");
+        if (why) act(b.dataset.wrej, "rejected", why);
+      }));
+    }
+
+    // ------------------------------------------------------------ Profesionales
+    let workers = [];
+    async function loadProfesionales() {
+      const { data, error } = await sb.from("profiles")
+        .select("id,full_name,zone,verification_status,jobs_completed,rating_avg,rating_count,is_founder,free_jobs_left,created_at")
+        .eq("role", "worker").order("created_at", { ascending: false }).limit(500);
+      if (error) return errBox(error);
+      workers = data;
+      body.innerHTML = `<h2 class="sec-title"><i data-ic=users></i> Profesionales <span class="muted">${data.length}</span></h2>
+        <input class="input search" id="q" placeholder="Buscar por nombre o zona">
+        <div class="card" id="wl"></div>`;
+      const draw = () => {
+        const q = $("#q").value.trim().toLowerCase();
+        const list = workers.filter((w) => !q || `${w.full_name} ${w.zone}`.toLowerCase().includes(q)).slice(0, 100);
+        $("#wl").innerHTML = list.length ? list.map((w) => `
+          <div class="row"><div class="txt"><b>${esc(w.full_name || "Sin nombre")}${w.is_founder ? ' <span class="badge brand">Fundador</span>' : ""}</b>
+            <div class="l">${esc(zoneOf(w))} · ${w.jobs_completed} trabajos · ${w.rating_count ? Number(w.rating_avg).toFixed(1).replace(".", ",") + " ★ (" + w.rating_count + ")" : "sin reseñas"} ·
+              ${w.verification_status === "approved" ? "verificado" : w.verification_status === "pending" ? "verificación pendiente" : "sin verificar"}</div></div>
+            <div class="acts"><button class="btn sm ghost" data-w="${w.id}">Administrar</button></div></div>`).join("") : '<div class="empty-s">Sin resultados.</div>';
+        $$("[data-w]").forEach((b) => b.addEventListener("click", () => workerModal(workers.find((x) => x.id === b.dataset.w))));
+      };
+      $("#q").addEventListener("input", draw); draw();
+    }
+
+    async function workerModal(w) {
+      const m = openModal(w.full_name || "Profesional", '<div id="wm"><div class="skeleton"></div></div>');
+      const box = $("#wm", m.el);
+      const [bal, led, revs, ph] = await Promise.all([
+        sb.rpc("wallet_balance", { p_worker: w.id }),
+        sb.from("wallet_entries").select("amount,kind,note,created_at").eq("worker_id", w.id).order("created_at", { ascending: false }).limit(30),
+        sb.from("reviews").select("id,punctuality,cleanliness,price,quality,comment,created_at,reviewer:profiles!reviews_reviewer_id_fkey(full_name)").eq("reviewee_id", w.id).order("created_at", { ascending: false }).limit(50),
+        phonesFor([w.id])
+      ]);
+      const num = waNumber(ph[w.id]);
+      box.innerHTML = `
+        <p class="small muted">${esc(zoneOf(w))} · ${esc(prettyPhone(ph[w.id]))} · <a href="perfil.html?id=${esc(w.id)}" target="_blank">ver perfil</a>${num ? ` · <a href="https://wa.me/${num}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${w.is_founder ? ` · le quedan ${w.free_jobs_left} trabajos sin comisión` : ""}</p>
+        <h3 class="sec-title" style="margin-top:12px"><i data-ic=wallet></i> Saldo: <span class="num">${money(bal.data || 0)}</span></h3>
+        <div class="ledger">${(led.data || []).map((e) => `<div><span>${esc(e.note || e.kind)} <span class="muted small">${timeAgo(e.created_at)}</span></span><b class="num ${e.amount > 0 ? "pos" : "neg"}">${e.amount > 0 ? "+" : "−"}${money(Math.abs(e.amount))}</b></div>`).join("") || '<p class="small muted">Sin movimientos.</p>'}</div>
+        <details style="margin-top:10px"><summary class="small"><b>Ajustar saldo</b> (por un reclamo, un error, etc.)</summary>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <input class="input" id="adjAmt" type="number" step="1" placeholder="Monto (negativo descuenta)" style="flex:1;min-width:160px">
+            <input class="input" id="adjNote" placeholder="Motivo" style="flex:2;min-width:160px">
+            <button class="btn sm" id="adjGo">Aplicar</button></div></details>
+        <h3 class="sec-title"><i data-ic=star></i> Reseñas (${(revs.data || []).length})</h3>
+        ${(revs.data || []).map((r) => `<div class="review" data-r="${r.id}">
+          <div class="small"><b>${esc((r.reviewer && r.reviewer.full_name) || "Cliente")}</b> · ${timeAgo(r.created_at)}</div>
+          <div class="small muted">Puntualidad ${r.punctuality} · Limpieza ${r.cleanliness} · Precio ${r.price} · Calidad ${r.quality}</div>
+          <textarea class="input" rows="2" style="margin-top:6px">${esc(r.comment || "")}</textarea>
+          <div style="display:flex;gap:8px;margin-top:6px"><button class="btn sm ghost" data-rsave="${r.id}">Guardar texto</button><button class="btn sm ghost" data-rdel="${r.id}">Borrar reseña</button></div></div>`).join("") || '<p class="small muted">Sin reseñas.</p>'}`;
+      $("#adjGo", box).addEventListener("click", async () => {
+        const amt = Number($("#adjAmt", box).value), note = $("#adjNote", box).value.trim();
+        if (!amt || !note) return toast("Poné monto y motivo");
+        const { error } = await sb.rpc("admin_adjust_wallet", { p_worker: w.id, p_amount: amt, p_note: note });
+        if (error) return toast(friendlyError(error));
+        toast("Saldo ajustado"); m.close(); workerModal(w);
+      });
+      $$("[data-rsave]", box).forEach((b) => b.addEventListener("click", async () => {
+        const txt = $(`[data-r="${b.dataset.rsave}"] textarea`, box).value;
+        const { error } = await sb.from("reviews").update({ comment: txt }).eq("id", b.dataset.rsave);
+        toast(error ? friendlyError(error) : "Reseña actualizada");
+      }));
+      $$("[data-rdel]", box).forEach((b) => b.addEventListener("click", async () => {
+        if (!confirm("¿Borrar esta reseña? El promedio se recalcula.")) return;
+        const { error } = await sb.from("reviews").delete().eq("id", b.dataset.rdel);
+        if (error) return toast(friendlyError(error));
+        $(`[data-r="${b.dataset.rdel}"]`, box).remove(); toast("Reseña borrada");
+      }));
+    }
+
+    // ------------------------------------------------------------------ Avisos
+    async function loadAvisos() {
+      const { data, error } = await sb.from("admin_events").select("*").order("created_at", { ascending: false }).limit(60);
+      if (error) return errBox(error);
+      const st = { sent: '<span class="badge ver">Mail enviado</span>', failed: '<span class="badge pend">Mail falló</span>', pending: '<span class="badge gray">Mail pendiente</span>', sending: '<span class="badge gray">Enviando</span>', skipped: "" };
+      body.innerHTML = section("<i data-ic=bell></i> Todo lo que pasó", "también te llega por mail", data.map((e) => `
+        <div class="row"><div class="txt"><b>${esc(e.title)}</b><div class="l ev">${esc(e.body)}</div><div class="l small">${timeAgo(e.created_at)}</div></div>
+        <div class="acts">${st[e.email_status] || ""}${e.link ? `<a class="btn sm ghost" href="${esc(e.link)}">Ver</a>` : ""}</div></div>`), "Todavía no pasó nada.");
+    }
+
+    const LOADERS = { reservas: loadReservas, verificaciones: loadVerificaciones, retiros: loadRetiros, profesionales: loadProfesionales, avisos: loadAvisos };
+    function show(tab) {
+      if (!LOADERS[tab]) tab = "reservas";
+      $$(".atab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.t === tab)));
+      body.innerHTML = '<div class="skeleton"></div>';
+      LOADERS[tab]();
     }
 
     (async () => {
@@ -85,7 +373,11 @@
         $("main").innerHTML = `<div class="card empty"><div><i data-ic=lock></i></div><b>Esta página es solo para administradores.</b><p class="small"><a href="index.html">Volver al inicio</a></p></div>`;
         return;
       }
-      loadWa();
+      $$(".atab").forEach((b) => b.addEventListener("click", () => { history.replaceState(null, "", "#" + b.dataset.t); show(b.dataset.t); }));
+      window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+      show(location.hash.slice(1));
+      sb.from("verifications").select("id", { count: "exact", head: true }).eq("status", "pending").then((r) => setCount("verificaciones", r.count || 0));
+      sb.from("withdrawals").select("id", { count: "exact", head: true }).eq("status", "requested").then((r) => setCount("retiros", r.count || 0));
     })();
   </script>
 </body>

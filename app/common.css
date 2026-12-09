@@ -214,6 +214,15 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); backgrou
 .badges .b.founder .i { color: #C2410C; fill: currentColor; }
 .badges .b.top_rated { background: #FFF5D6; color: #7A5300; }
 .badges .b.top_rated .i { color: #B07B00; }
+button.b { border: 0; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.b.level_nuevo { background: #E8F5E9; color: #2E6B34; } .b.level_nuevo .i { color: #3C8A43; }
+.b.level_confiable { background: #E6F0FF; color: #1D4ED8; } .b.level_confiable .i { color: #1D4ED8; }
+.b.level_destacado { background: var(--brand); color: #fff; } .b.level_destacado .i { color: #fff; }
+.b.level_top { background: linear-gradient(135deg, #14202E, #2B3F57); color: #FFD27A; } .b.level_top .i { color: #FFD27A; }
+.levels { display: grid; gap: 10px; }
+.levels > div { display: grid; grid-template-columns: 128px 1fr; gap: 10px; align-items: center; font-size: 14px; }
+.levels .b { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; justify-self: start; }
+.levels .b .i { width: 14px; height: 14px; }
 .i.tr { color: var(--brand); }
 .diag-tag .i { width: 13px; height: 13px; }
 .k-ic .i { width: 26px; height: 26px; }

@@ -105,7 +105,7 @@
             ${badgesHtml(P.badges)}
             <div class="stats">
               <div><b>${rating}</b><span>${P.rating_count ? P.rating_count + " reseñas" : "Sin reseñas"}</span></div>
-              <div><b>${worker ? P.jobs_completed : posts.length}</b><span>${worker ? "trabajos" : "publicaciones"}</span></div>
+              <div><b>${worker ? P.jobs_completed : posts.length}</b><span>${worker ? "trabajos verificados" : "publicaciones"}</span></div>
               <div><b id="folCount">${P.followers}</b><span>seguidores</span></div>
             </div>
             ${P.bio ? `<p class="bio">${esc(P.bio)}</p>` : ""}
@@ -123,6 +123,7 @@
         <section id="tabBody"></section>`;
       $$(".ptab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.t)));
       $("#share").addEventListener("click", share);
+      const lv = $("[data-levels]"); if (lv) lv.addEventListener("click", levelsModal);
       const f = $("#follow"); if (f) f.addEventListener("click", toggleFollow);
       const c = $("#contact"); if (c) c.addEventListener("click", contactModal);
       showTab("pubs");
@@ -131,7 +132,21 @@
     function badgesHtml(list) {
       const shown = (list || []).filter((b) => b.code !== "verified");
       if (!shown.length) return "";
-      return `<div class="badges">${shown.map((b) => `<span class="b ${esc(b.code)}"><i data-ic=${esc(b.icon)}></i> ${esc(b.label)}</span>`).join("")}</div>`;
+      return `<div class="badges">${shown.map((b) => b.code.startsWith("level_")
+        ? `<button type="button" class="b ${esc(b.code)}" data-levels><i data-ic=${esc(b.icon)}></i> ${esc(b.label)}</button>`
+        : `<span class="b ${esc(b.code)}"><i data-ic=${esc(b.icon)}></i> ${esc(b.label)}</span>`).join("")}</div>`;
+    }
+
+    function levelsModal() {
+      openModal("Niveles de profesional", `
+        <p class="small muted" style="margin-bottom:12px">Se suben solos con trabajos hechos y pagados por la app y buenas reseñas. Los de nivel más alto aparecen primero cuando un cliente busca o publica.</p>
+        <div class="levels">
+          <div><span class="b level_nuevo"><i data-ic=sprout></i> Nuevo</span><span>Recién llegado.</span></div>
+          <div><span class="b level_confiable"><i data-ic=thumbs-up></i> Confiable</span><span>5 trabajos, 3 reseñas y 4,3 ★ o más.</span></div>
+          <div><span class="b level_destacado"><i data-ic=medal></i> Destacado</span><span>25 trabajos, 10 reseñas y 4,6 ★ o más.</span></div>
+          <div><span class="b level_top"><i data-ic=crown></i> Nivel Top</span><span>75 trabajos, 30 reseñas y 4,8 ★ o más.</span></div>
+        </div>
+        <p class="small muted" style="margin-top:12px">Las reseñas recientes pesan más que las viejas, y los clientes que te vuelven a contratar por la app suman a tu perfil.</p>`);
     }
 
     function ownBox() {

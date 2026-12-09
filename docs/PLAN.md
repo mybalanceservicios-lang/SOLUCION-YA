@@ -380,6 +380,21 @@ Mercado Pago queda para el final (y puede que no se haga). Mientras tanto, **la 
 - Avisos para mandar por WhatsApp.
 - **Mail para vos** cada vez que pasa algo importante: nuevo trabajo reservado, nuevo pago para confirmar, nuevo reclamo, nueva solicitud de retiro, nueva verificación. (Necesita un servicio de envío de mails, por ejemplo Resend, con el mail del proyecto.)
 
+**Reglas de retiro (hechas):** mínimo $10.000 · se pagan en 48 horas hábiles · la cuenta tiene que estar a nombre de la persona del DNI verificado (el panel avisa si no coincide) · solo entra plata ganada por trabajos, no se puede cargar dinero · un retiro en curso a la vez.
+
+**Mails para vos (hechos, falta la clave de Resend):** nueva reserva (con servicio, fecha, cliente y profesional con teléfonos, presupuesto y reserva), trabajo completado, reclamo o "no se presentó", cancelación con lo que hay que devolver, trabajo pagado que pasó 24 h de su fecha sin confirmar, profesional nuevo, verificación para aprobar y solicitud de retiro.
+
+**Panel de admin (hecho):** Reservas (avisar por WhatsApp con mensaje armado + "Avisado ✓", confirmar pagos, reclamos, devoluciones, pedidos directos), Verificaciones (fotos + nombre del DNI), Retiros, Profesionales (saldo, movimientos, ajustes con motivo, editar o borrar reseñas) y Avisos (historial).
+
+## 18 b. Que al profesional le convenga seguir por la app
+
+- **"N trabajos verificados"** en el perfil: solo suben con trabajos reservados por la app. *(hecho)*
+- **"N clientes lo volvieron a contratar"**: solo cuenta si la recontratación pasa por la app. *(hecho)*
+- **Niveles** Nuevo → Confiable (5 trabajos, 3 reseñas, 4,3) → Destacado (25, 10, 4,6) → Top (75, 30, 4,8). *(hecho; falta usarlos para ordenar el feed y las búsquedas)*
+- **Las reseñas viejas pesan menos:** una de hace un año pesa la mitad; sumar trabajos de los últimos 60 días también suma. *(puntaje hecho, falta ordenar con él)*
+- **Comisión 5 % cuando el cliente repite** con el mismo profesional (7 % la primera vez, 0 % fundadores). *(hecho)*
+- **Botón "Volver a contratar"** en el historial del cliente: arma el pedido directo al mismo profesional con un toque. *(va con el chat)*
+
 ## 19. Mantenimiento recurrente (planes fijos)
 
 Hay oficios donde el trabajo se repite:

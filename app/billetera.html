@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Mi billetera · Solución Ya</title>
+  <meta name="theme-color" content="#FF5A1F" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Solución Ya" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    .bal { background: linear-gradient(140deg, #14202E, #24364B); color: #fff; border-radius: 22px; padding: 22px 20px; margin-top: 8px; }
+    .bal small { opacity: .75; font-weight: 600; }
+    .bal .amt { font-family: "Space Grotesk", sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -1px; margin: 2px 0 14px; font-variant-numeric: tabular-nums; }
+    .bal .btn { background: var(--brand); }
+    .pending { margin-top: 12px; background: rgba(255,255,255,.1); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+    .sec-title { font-size: 16px; margin: 22px 0 8px; display: flex; gap: 8px; align-items: center; }
+    .mv { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; align-items: center; }
+    .mv + .mv { border-top: 1px solid var(--line); }
+    .mv .small { color: var(--ink-3); }
+    .pos { color: #15803D; } .neg { color: var(--ink-2); }
+    .rules { display: grid; gap: 8px; font-size: 14px; color: var(--ink-2); padding: 16px; }
+    .rules div { display: flex; gap: 10px; align-items: flex-start; }
+    .rules .i { color: var(--brand-dark); flex: none; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <main class="wrap" id="main"><div class="skeleton"></div></main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="common.js"></script>
+  <script>
+    const main = $("#main");
+    let MIN = 10000, account = null, balance = 0, openW = null;
+
+    const KIND = { earning: "Trabajo terminado", compensation: "Compensación por cancelación", withdrawal: "Retiro", withdrawal_reversal: "Retiro devuelto", adjustment: "Ajuste" };
+    const dueText = (iso) => new Date(iso).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "numeric" });
+
+    async function load() {
+      const uid = ME.user.id;
+      const [b, mv, acc, wd, st] = await Promise.all([
+        sb.rpc("wallet_balance", { p_worker: uid }),
+        sb.from("wallet_entries").select("amount,kind,note,created_at,booking:bookings(job:jobs(title))").eq("worker_id", uid).order("created_at", { ascending: false }).limit(50),
+        sb.from("payout_accounts").select("*").eq("worker_id", uid).maybeSingle(),
+        sb.from("withdrawals").select("*").eq("worker_id", uid).eq("status", "requested").maybeSingle(),
+        sb.from("settings").select("key,value").in("key", ["min_withdrawal", "deposit_rate", "worker_fee_rate"])
+      ]);
+      const S = Object.fromEntries((st.data || []).map((r) => [r.key, Number(r.value)]));
+      MIN = S.min_withdrawal || 10000;
+      balance = Number(b.data || 0); account = acc.data; openW = wd.data;
+      const advPct = Math.round(((S.deposit_rate || .15) - (S.worker_fee_rate || .07)) * 100);
+      const p = ME.profile;
+      main.innerHTML = `
+        <h1 style="margin:6px 0 0">Mi billetera</h1>
+        <div class="bal">
+          <small>Saldo disponible</small>
+          <div class="amt">${money(balance)}</div>
+          <button class="btn" id="wBtn" ${openW ? "disabled" : ""}><i data-ic=arrow-down-to-line></i> Retirar</button>
+          ${openW ? `<div class="pending"><i data-ic=clock></i> Pediste retirar <b class="num">${money(openW.amount)}</b> a ${esc(openW.cbu_alias)}. Te lo transferimos antes del ${esc(dueText(openW.due_at))}.</div>` : ""}
+        </div>
+
+        <h2 class="sec-title"><i data-ic=landmark></i> Dónde te transferimos</h2>
+        <div class="card" style="padding:16px">
+          <form class="form" id="accForm">
+            <label class="f">CBU, CVU o alias<input id="cbu" maxlength="40" autocomplete="off" placeholder="Ej: carlos.ruiz.mp" value="${esc(account ? account.cbu_alias : "")}" required></label>
+            <label class="f">Titular de la cuenta<input id="holder" maxlength="80" placeholder="Nombre y apellido" value="${esc(account ? account.holder_name : (p && p.full_name) || "")}" required>
+              <span class="hint">Tiene que ser la misma persona del DNI que verificaste. No transferimos a cuentas de otra persona.</span></label>
+            <button class="btn ghost" type="submit">${account ? "Actualizar datos" : "Guardar datos"}</button>
+          </form>
+        </div>
+
+        <h2 class="sec-title"><i data-ic=info></i> Cómo funciona</h2>
+        <div class="card rules">
+          <div><i data-ic=circle-dollar-sign></i><span>Cuando terminás un trabajo, se te acredita el <b>adelanto de la reserva</b> (${advPct} % del presupuesto${p && p.is_founder ? ", o el 15 % entero en tus trabajos de Fundador" : ""}). El resto te lo paga el cliente en mano.</span></div>
+          <div><i data-ic=arrow-down-to-line></i><span>Retiro mínimo: <b>${money(MIN)}</b>.</span></div>
+          <div><i data-ic=clock></i><span>Los retiros se pagan en <b>48 horas hábiles</b>.</span></div>
+          <div><i data-ic=shield-check></i><span>La cuenta tiene que estar <b>a tu nombre</b>, igual que en tu DNI verificado.</span></div>
+          <div><i data-ic=lock></i><span>Acá solo entra plata ganada con trabajos por la app. No se puede cargar dinero.</span></div>
+        </div>
+
+        <h2 class="sec-title"><i data-ic=history></i> Movimientos</h2>
+        <div class="card">${(mv.data || []).map((e) => `
+          <div class="mv"><div><b>${esc(KIND[e.kind] || e.kind)}</b><div class="small">${esc((e.booking && e.booking.job && e.booking.job.title) || e.note || "")} · ${timeAgo(e.created_at)}</div></div>
+          <b class="num ${e.amount > 0 ? "pos" : "neg"}">${e.amount > 0 ? "+" : "−"}${money(Math.abs(e.amount))}</b></div>`).join("")
+          || '<div class="empty" style="padding:22px"><b>Todavía no tenés movimientos.</b><p class="small">Cuando termines tu primer trabajo por la app, el adelanto aparece acá.</p></div>'}</div>`;
+
+      $("#accForm").addEventListener("submit", saveAccount);
+      $("#wBtn").addEventListener("click", withdrawModal);
+    }
+
+    async function saveAccount(e) {
+      e.preventDefault();
+      const row = { worker_id: ME.user.id, cbu_alias: $("#cbu").value.trim(), holder_name: $("#holder").value.trim(), updated_at: new Date().toISOString() };
+      if (row.cbu_alias.length < 6) return toast("Revisá el CBU o alias");
+      if (row.holder_name.split(/\s+/).length < 2) return toast("Poné nombre y apellido del titular");
+      const { error } = await sb.from("payout_accounts").upsert(row);
+      if (error) return toast(friendlyError(error));
+      account = row; toast("Datos guardados");
+    }
+
+    function withdrawModal() {
+      if (ME.profile.verification_status !== "approved") return toast("Primero tenés que verificar tu identidad");
+      if (!account) { toast("Cargá primero dónde te transferimos"); $("#cbu").focus(); return; }
+      if (balance < MIN) return toast(`El retiro mínimo es ${money(MIN)}. Tu saldo es ${money(balance)}.`);
+      const m = openModal("Retirar plata", `
+        <form class="form" id="wForm">
+          <label class="f">¿Cuánto querés retirar?
+            <div class="phone"><span>$</span><input id="wAmt" class="num" inputmode="numeric" value="${Math.floor(balance)}"></div>
+            <span class="hint">Mínimo ${money(MIN)} · Disponible ${money(balance)}</span></label>
+          <p class="small muted">Te lo transferimos a <b>${esc(account.cbu_alias)}</b> (${esc(account.holder_name)}) en 48 horas hábiles.</p>
+          <button class="btn block" type="submit">Pedir retiro</button>
+        </form>`);
+      $("#wForm", m.el).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const amt = Number($("#wAmt", m.el).value.replace(/\D/g, ""));
+        if (amt < MIN) return toast(`El mínimo es ${money(MIN)}`);
+        if (amt > balance) return toast("No tenés tanto saldo");
+        const btn = $("button[type=submit]", m.el); btn.disabled = true;
+        const { error } = await sb.rpc("request_withdrawal", { p_amount: amt });
+        btn.disabled = false;
+        if (error) return toast(friendlyError(error));
+        m.close(); toast("Listo, pedimos tu retiro"); load();
+      });
+    }
+
+    (async () => {
+      await loadMe().catch(() => null);
+      renderTopbar();
+      if (!(await requireLogin())) return;
+      if (!ME.profile || ME.profile.role !== "worker") {
+        main.innerHTML = `<div class="card empty"><div><i data-ic=wallet></i></div><b>La billetera es para profesionales.</b><p class="small"><a href="index.html">Volver al inicio</a></p></div>`;
+        return;
+      }
+      load();
+    })();
+  </script>
+</body>
+</html>
