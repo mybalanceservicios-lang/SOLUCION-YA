@@ -66,12 +66,14 @@
       if (!p) return notFound();
       P = p;
       document.title = `${p.full_name || "Perfil"} · Solución Ya`;
-      const [tr, ps, fol, mine] = await Promise.all([
+      const [tr, ps, fol, mine, bd] = await Promise.all([
         sb.from("worker_trades").select("trade_id").eq("worker_id", id),
         sb.from("posts").select("id,body,media_urls,created_at,trade_id").eq("author_id", id).order("created_at", { ascending: false }).limit(60),
         sb.from("follows").select("follower_id", { count: "exact", head: true }).eq("followed_id", id),
-        ME ? sb.from("follows").select("followed_id").eq("follower_id", ME.user.id).eq("followed_id", id) : Promise.resolve({ data: [] })
+        ME ? sb.from("follows").select("followed_id").eq("follower_id", ME.user.id).eq("followed_id", id) : Promise.resolve({ data: [] }),
+        p.role === "worker" ? sb.rpc("worker_badges", { p_worker: id }) : Promise.resolve({ data: [] })
       ]);
+      P.badges = Array.isArray(bd && bd.data) ? bd.data : [];
       P.trades = (tr.data || []).map((t) => tradeById(t.trade_id)).filter(Boolean);
       posts = ps.data || [];
       P.followers = fol.count || 0;
@@ -100,6 +102,7 @@
                 <button class="btn ghost sm" id="share" aria-label="Compartir perfil"><i data-ic=share-2></i></button></div></div>
             <div class="pname">${esc(P.full_name || "Usuario")} ${ver}</div>
             <div class="pmeta">${worker && P.trades.length ? P.trades.map((t) => `<i data-ic=${t.icon}></i> ` + esc(t.name)).join(" · ") + "<br>" : ""}<i data-ic=map-pin></i> ${esc(shortZone(P.zone) || "Sin zona")}${worker && P.service_radius_km ? ` · hasta ${P.service_radius_km} km` : ""}</div>
+            ${badgesHtml(P.badges)}
             <div class="stats">
               <div><b>${rating}</b><span>${P.rating_count ? P.rating_count + " reseñas" : "Sin reseñas"}</span></div>
               <div><b>${worker ? P.jobs_completed : posts.length}</b><span>${worker ? "trabajos" : "publicaciones"}</span></div>
@@ -115,7 +118,7 @@
         <div class="ptabs" role="tablist">
           <button class="ptab" role="tab" data-t="pubs" aria-selected="true"><i data-ic=images></i> Publicaciones</button>
           <button class="ptab" role="tab" data-t="revs" aria-selected="false"><i data-ic=star></i> Reseñas</button>
-          <button class="ptab" role="tab" data-t="info" aria-selected="false">ℹ Info</button>
+          <button class="ptab" role="tab" data-t="info" aria-selected="false"><i data-ic=info></i> Info</button>
         </div>
         <section id="tabBody"></section>`;
       $$(".ptab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.t)));
@@ -125,9 +128,16 @@
       showTab("pubs");
     }
 
+    function badgesHtml(list) {
+      const shown = (list || []).filter((b) => b.code !== "verified");
+      if (!shown.length) return "";
+      return `<div class="badges">${shown.map((b) => `<span class="b ${esc(b.code)}"><i data-ic=${esc(b.icon)}></i> ${esc(b.label)}</span>`).join("")}</div>`;
+    }
+
     function ownBox() {
       if (P.role !== "worker") return `<div class="card own-box"><span style="font-size:26px"><i data-ic=megaphone></i></span><div class="small"><b>¿Necesitás a alguien?</b><br><span class="muted">Publicá tu pedido y recibí presupuestos.</span></div><a class="btn sm" style="margin-left:auto" href="index.html?tab=trabajos&nuevo=1">Publicar</a></div>`;
       if (P.verification_status !== "approved") return `<div class="card own-box"><span style="font-size:26px"><i data-ic=id-card></i></span><div class="small"><b>${P.verification_status === "pending" ? "Tu identidad está en revisión" : "Verificá tu identidad"}</b><br><span class="muted">${P.verification_status === "pending" ? "Te avisamos en 24 a 48 h." : "Sin verificación no podés postularte a trabajos."}</span></div>${P.verification_status === "pending" ? "" : '<a class="btn sm" style="margin-left:auto" href="registro.html?paso=verificacion">Verificar</a>'}</div>`;
+      if (P.is_founder && P.free_jobs_left > 0) return `<div class="card own-box"><span style="font-size:26px"><i data-ic=star></i></span><div class="small"><b>Sos Fundador</b><br><span class="muted">Te ${P.free_jobs_left === 1 ? "queda 1 trabajo" : `quedan ${P.free_jobs_left} trabajos`} sin comisión.</span></div></div>`;
       return "";
     }
 

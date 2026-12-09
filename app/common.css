@@ -207,6 +207,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); backgrou
 .chip .i { width: 16px; height: 16px; vertical-align: -3px; }
 .chip[aria-pressed="false"] .i { color: var(--ink-2); }
 .badge .i { width: 13px; height: 13px; vertical-align: -2px; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.badges .b { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #F1ECE4; color: var(--ink-2); }
+.badges .b .i { width: 14px; height: 14px; color: var(--brand-dark); }
+.badges .b.founder { background: linear-gradient(135deg, #FFE7D6, #FFD3B5); color: #8A2E07; }
+.badges .b.founder .i { color: #C2410C; fill: currentColor; }
+.badges .b.top_rated { background: #FFF5D6; color: #7A5300; }
+.badges .b.top_rated .i { color: #B07B00; }
 .i.tr { color: var(--brand); }
 .diag-tag .i { width: 13px; height: 13px; }
 .k-ic .i { width: 26px; height: 26px; }

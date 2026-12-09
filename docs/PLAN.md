@@ -282,7 +282,7 @@ No se puede evitar al 100 %. Airbnb tampoco lo logra. La estrategia es doble: **
 3. Crear el proyecto en Supabase y cargar las migraciones de `supabase/migrations/`.
 4. Publicar la **landing de registro de trabajadores** (`landing/`) y salir a buscar los primeros.
 5. Abrir las cuentas de Google Play Console, Apple Developer y Mercado Pago Developers.
-6. Turno con un contador o abogado: comisión, facturación, IVA, términos y condiciones, datos personales.
+6. Turno con un contador o abogado: comisión, facturación, IVA, términos y condiciones, datos personales. **Ver el checklist antes de lanzar (sección 21).**
 
 ---
 
@@ -301,7 +301,7 @@ Sin trabajadores no hay clientes. Esta es la tarea número 1 de las semanas 1 a 
 
 ### Beneficios de lanzamiento ("Fundadores")
 - **Insignia "Fundador"** para siempre en el perfil de los primeros 100.
-- **0 % de comisión al trabajador durante los primeros 3 meses** (en esos meses el profesional se queda con toda la reserva).
+- **0 % de comisión en los primeros 3 trabajos** (en esos trabajos el profesional se queda con toda la reserva). Decidido el 10/12: por cantidad de trabajos, no por meses.
 - **Plan Pro gratis durante 6 meses** cuando salga.
 - **Mejor posición en las búsquedas** durante el lanzamiento.
 - **Referidos:** por cada colega que trae y que se verifica, 1 mes más sin comisión.
@@ -350,7 +350,7 @@ Sin trabajadores no hay clientes. Esta es la tarea número 1 de las semanas 1 a 
 | **Mercado Libre Clasificados** | Avisos de servicios | Por aviso | Sin reputación por trabajo ni pago protegido |
 
 ### Lo que aprendemos
-- **La comisión importa:** IguanaFix se cayó en parte por cobrar mucho. Clickie le cobra 15 % al trabajador; nosotros **7 %**, menos de la mitad. Es el **argumento número 1 para atraer trabajadores**: "Clickie te cobra 15 %, nosotros 7 % (y 0 % los primeros 3 meses si sos fundador)".
+- **La comisión importa:** IguanaFix se cayó en parte por cobrar mucho. Clickie le cobra 15 % al trabajador; nosotros **7 %**, menos de la mitad. Es el **argumento número 1 para atraer trabajadores**: "Clickie te cobra 15 %, nosotros 7 % (y 0 % en tus primeros 3 trabajos si sos fundador)".
 - **Nadie es una red social:** las apps son "pedí y listo". Ninguna tiene feed con antes y después, seguidores ni publicaciones del trabajador. Ese es nuestro **diferencial de marca**: la vidriera del trabajador.
 - **Foco de nicho:** ninguna apunta específicamente a **pileteros + aire acondicionado + Zona Norte en verano**. Hay que entrar fuerte ahí en vez de competir de frente en "todos los oficios, todo el país".
 - **Lo que ya ofrece la competencia y es obligatorio igualar:** verificación de identidad, pago dentro de la app, reseñas y precio antes de elegir.
@@ -360,3 +360,62 @@ Sin trabajadores no hay clientes. Esta es la tarea número 1 de las semanas 1 a 
 - Clickie tiene inversión y ventaja de tiempo, y puede bajar su comisión si crecemos. Defensa: comunidad y reputación de los trabajadores dentro de la app, nicho de Zona Norte y costo bajo.
 
 Fuentes: [iProfesional sobre Clickie](https://www.iprofesional.com/negocios/464543-clickie-app-de-plomeros-y-electricistas-que-se-expande-en-argentina), [Forbes Argentina sobre Clickie](https://www.forbesargentina.com/negocios/el-momento-uber-oficios-startup-cordobesa-usa-inteligencia-artificial-ordenar-negocio-arreglos-hogar-n92074), [Mercado: ronda de Clickie](https://mercado.com.ar/negocios/clickie-cerro-una-ronda-angel-por-us-150-000-y-proyecta-expansion-regional), [Servidos](https://servidos.ar/nosotros), [Hokeear](https://www.hokeear.com/), [Hogarex](https://app.hogarex.ar/), [iProfesional sobre Resolvé Ya](https://www.iprofesional.com/tecnologia/328594-resolve-ya-la-app-que-soluciona-necesidades-urgentes-en-el-hogar), [Qué pasó con IguanaFix](https://todoresuelto.com/blog/alternativa-a-iguanafix), [Marketplaces de servicios en Argentina](https://solvitapp.com.ar/blog/como-elegir-marketplace-servicios-hogar).
+
+---
+
+## 18. Cobros sin Mercado Pago: billetera interna (decidido el 10/12)
+
+Mercado Pago queda para el final (y puede que no se haga). Mientras tanto, **la reserva entra a la cuenta de Solución Ya** y vos se la pasás al profesional:
+
+1. El cliente reserva y transfiere la reserva (15 %, o la visita completa) al alias/CBU de Solución Ya.
+2. Desde el **panel de admin** confirmás que llegó la transferencia → la reserva queda "pagada" y al profesional le llega el aviso.
+3. Cuando el trabajo se completa (o se cancela), el sistema acredita lo que le corresponde en la **billetera interna** del profesional (adelanto del 8 %, o la reserva si el cliente canceló tarde).
+4. El profesional pide un **retiro** desde la app → te llega a vos (aviso + mail) → transferís → lo marcás como pagado.
+
+**Sistema interno de admin** (todo en el panel):
+- Pagos de reservas por confirmar.
+- **Solicitudes de retiro** (aprobar, marcar transferido, rechazar con motivo).
+- **Reclamos** (cliente o profesional): ver chat y fotos, resolver (devolver, liberar, penalizar).
+- Verificaciones de identidad (DNI + selfie) por aprobar.
+- Avisos para mandar por WhatsApp.
+- **Mail para vos** cada vez que pasa algo importante: nuevo trabajo reservado, nuevo pago para confirmar, nuevo reclamo, nueva solicitud de retiro, nueva verificación. (Necesita un servicio de envío de mails, por ejemplo Resend, con el mail del proyecto.)
+
+## 19. Mantenimiento recurrente (planes fijos)
+
+Hay oficios donde el trabajo se repite:
+- **Piletero:** limpieza y químicos cada 7 o 15 días, de noviembre a marzo.
+- **Jardinero:** corte de pasto cada 15 días.
+- **Aire acondicionado:** limpieza de filtros antes del verano y antes del invierno.
+- **Fumigación:** cada 3 o 6 meses.
+
+En vez de publicar un pedido cada vez, el cliente contrata un **plan**: "Mantenimiento de pileta, cada 15 días, de diciembre a marzo, $X por visita".
+
+Cómo funciona:
+1. El profesional **ofrece el plan** con frecuencia y precio por visita. **Aparece en su perfil** como "Plan fijo" para contratar.
+2. El cliente se suscribe. Sin Mercado Pago: paga la reserva de cada mes por transferencia (como el resto); con Mercado Pago, sería débito automático mensual.
+3. Solución Ya cobra la comisión **todos los meses**, no una sola vez.
+4. La app le recuerda al profesional "mañana tenés la pileta de Juan", y el cliente confirma cada visita.
+
+Por qué importa: resuelve el riesgo de que arreglen por afuera (al cliente le resulta cómodo y al profesional le da **ingreso fijo**, que es lo que más valora). Es un muy buen argumento para sumar profesionales.
+
+## 20. Insignias del perfil (para motivar a los profesionales)
+
+Se ganan solas con el uso de la app y se muestran en el perfil y en las publicaciones:
+- **Identidad verificada** (anillo naranja en la foto).
+- **Fundador** (de los primeros en sumarse).
+- **Trabajos por la app:** 5, 25, 100.
+- **Reseñas:** 10, 50.
+- **Muy bien calificado:** promedio 4,8 o más con al menos 5 reseñas.
+- **Clientes fijos:** 3 o más clientes que lo contrataron más de una vez.
+- **Plan fijo:** ofrece mantenimiento recurrente.
+- Próximas: "Responde rápido", "Cero cancelaciones", "Con matrícula".
+
+## 21. Checklist antes de lanzar (recordatorio)
+
+- [ ] **Impuestos:** vas a facturar comisiones. Hablar con un contador sobre la categoría fiscal (**monotributo o responsable inscripto**), cómo facturar la comisión, IVA y qué pasa con la plata de las reservas que pasa por tu cuenta.
+- [ ] Términos y condiciones y política de privacidad definitivos (Ley 25.326).
+- [ ] Supabase: URL del sitio configurada, servicio de mails propio (SMTP), plan pago si hace falta (el gratis se pausa).
+- [ ] Alias/CBU de Solución Ya para recibir reservas.
+- [ ] Servicio de mails para los avisos (Resend u otro).
+- [ ] Cuentas de Google Play y Apple Developer (si se empaqueta para las tiendas).
+- [ ] Probar el flujo completo con 5–10 profesionales reales.
