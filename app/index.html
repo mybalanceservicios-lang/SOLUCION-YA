@@ -27,7 +27,7 @@
     .banner .btn { margin-left: auto; }
     .job-title { font-weight: 700; font-size: 17px; padding: 10px 16px 0; }
     .job .post-body { padding-top: 4px; color: var(--ink-2); }
-    .job-foot { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); }
+    .job-foot { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 10px 16px; border-top: 1px solid var(--line); }
     .job-foot .btn { margin-left: auto; }
     .budget { font-weight: 700; }
     .composer { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 14px; cursor: pointer; }
@@ -70,6 +70,7 @@
     let tab = params.get("tab");
     let trade = null;
     let myFollows = new Set();
+    let onlyDiag = params.get("diag") === "1";
 
     // ---------- Pestañas y filtros ----------
     function setTab(t) {
@@ -100,17 +101,22 @@
       $("#jobsTop").innerHTML = isWorker()
         ? (isApproved() ? "" : `<div class="card banner"><span class="ic">🪪</span><div class="small"><b>Verificá tu identidad para postularte.</b><br><span class="muted">${ME.profile.verification_status === "pending" ? "Tu verificación está en revisión." : "Es rápido: DNI y una selfie."}</span></div>${ME.profile.verification_status === "pending" ? "" : '<a class="btn sm" href="registro.html?paso=verificacion">Verificar</a>'}</div>`)
         : `<div class="card banner"><span class="ic">📣</span><div class="small"><b>¿Necesitás a alguien?</b><br><span class="muted">Publicá tu pedido y recibí presupuestos.</span></div><button class="btn sm" id="newJob">Publicar pedido</button></div>`;
+      $("#jobsTop").insertAdjacentHTML("beforeend", `<div class="chips" style="margin-bottom:12px">
+        <button class="chip" data-d="0" aria-pressed="${!onlyDiag}">Todos los pedidos</button>
+        <button class="chip diag" data-d="1" aria-pressed="${onlyDiag}">🔍 Solo diagnóstico</button></div>`);
+      $$("[data-d]").forEach((c) => c.addEventListener("click", () => { onlyDiag = c.dataset.d === "1"; loadJobs(); }));
       const nb = $("#newJob"); if (nb) nb.addEventListener("click", newJobModal);
 
-      let q = sb.from("jobs").select("id,title,description,media_urls,zone,desired_date,is_urgent,created_at,trade_id,client_id,target_worker_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)")
+      let q = sb.from("jobs").select("id,title,description,media_urls,zone,desired_date,is_urgent,needs_diagnosis,created_at,trade_id,client_id,target_worker_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)")
         .eq("status", "open").order("created_at", { ascending: false }).limit(40);
       if (trade) q = q.eq("trade_id", trade);
+      if (onlyDiag) q = q.eq("needs_diagnosis", true);
       const [{ data, error }, mine] = await Promise.all([q,
         isWorker() ? sb.from("applications").select("job_id").eq("worker_id", ME.user.id) : Promise.resolve({ data: [] })]);
       if (error) { box.innerHTML = `<p class="alert err">${esc(friendlyError(error))}</p>`; return; }
       const applied = new Set((mine.data || []).map((a) => a.job_id));
       if (!data.length) {
-        box.innerHTML = `<div class="card empty"><div>🧰</div><b>Todavía no hay pedidos${trade ? " de este oficio" : ""}.</b><p class="small">${isWorker() ? "Te avisamos cuando aparezcan en tu zona." : "¡Publicá el primero!"}</p></div>`;
+        box.innerHTML = `<div class="card empty"><div>${onlyDiag ? "🔍" : "🧰"}</div><b>Todavía no hay pedidos${onlyDiag ? " de diagnóstico" : ""}${trade ? " de este oficio" : ""}.</b><p class="small">${isWorker() ? "Te avisamos cuando aparezcan en tu zona." : "¡Publicá el primero!"}</p></div>`;
         return;
       }
       box.innerHTML = data.map((j) => {
@@ -120,7 +126,8 @@
         if (own) action = `<span class="badge gray">${j.target_worker_id ? "Pedido directo" : "Tu pedido"}</span>`;
         else if (isWorker()) action = applied.has(j.id) ? '<span class="badge ver">✓ Ya te postulaste</span>' : `<button class="btn sm" data-apply="${j.id}">Postularme</button>`;
         else if (!ME) action = '<a class="btn sm" href="registro.html">Soy profesional</a>';
-        return `<article class="card job">
+        return `<article class="card job${j.needs_diagnosis ? " is-diag" : ""}">
+          ${j.needs_diagnosis ? '<span class="diag-tag" title="El cliente necesita que alguien vaya a ver qué tiene">🔍 DIAGNÓSTICO</span>' : ""}
           <div class="post-head">${avatarHtml(j.client, 38)}<div class="who"><b>${esc(t.emoji || "")} ${esc(t.name || "Oficio")}</b><small>${esc(shortZone(j.zone))} · ${timeAgo(j.created_at)}</small></div>
             ${j.is_urgent ? '<span class="badge brand" style="margin-left:auto">🚨 Urgente</span>' : ""}
             ${ME && j.target_worker_id === ME.user.id ? '<span class="badge ver" style="margin-left:auto">⭐ Te lo pidieron a vos</span>' : ""}</div>
@@ -128,7 +135,7 @@
           ${j.description ? `<div class="post-body">${esc(j.description)}</div>` : ""}
           ${mediaHtml(j.media_urls)}
           <div class="job-foot"><span class="small muted">${j.desired_date ? "🗓️ " + new Date(j.desired_date + "T00:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "🗓️ A convenir"}</span>
-            <span class="small budget">💬 Recibe presupuestos</span>${action}</div>
+            <span class="small budget">${j.needs_diagnosis ? "🔍 Visita" : "💬 Recibe presupuestos"}</span>${action}</div>
         </article>`;
       }).join("");
       $$("[data-apply]", box).forEach((b) => b.addEventListener("click", () => applyModal(data.find((j) => j.id === b.dataset.apply))));
@@ -150,11 +157,16 @@
         <p class="muted small" style="margin-bottom:12px">${esc(job.title)}</p>
         <form class="form" id="af" novalidate>
           <div class="f"><div class="f-label">Tu presupuesto <span class="hint">El cliente no pone precio: lo proponés vos.</span></div>
+            ${job.needs_diagnosis ? '<p class="alert diag-info small" style="margin:0 0 10px">🔍 <b>Pide diagnóstico:</b> el cliente no sabe qué tiene. Ofrecé una visita a precio fijo; después de verlo le mandás el presupuesto del arreglo por la app.</p>' : ""}
             <div class="chips" id="qtype" role="group" aria-label="Tipo de presupuesto">
-              <button type="button" class="chip" data-q="range" aria-pressed="true">Estimado (entre…)</button>
-              <button type="button" class="chip" data-q="fixed" aria-pressed="false">Precio fijo</button></div>
-            <p class="small muted" id="qhelp" style="margin:6px 0 8px">Si hay que ver el trabajo en el lugar, dá un rango. El precio final lo cierran por la app.</p>
-            <div class="row2" id="qrange">
+              ${job.needs_diagnosis ? '<button type="button" class="chip diag" data-q="visit" aria-pressed="true">🔍 Visita de diagnóstico</button>' : ""}
+              <button type="button" class="chip" data-q="range" aria-pressed="${!job.needs_diagnosis}">Estimado (entre…)</button>
+              ${job.needs_diagnosis ? "" : '<button type="button" class="chip" data-q="fixed" aria-pressed="false">Precio fijo</button>'}</div>
+            <p class="small muted" id="qhelp" style="margin:6px 0 8px"></p>
+            <div id="qvisit" hidden>
+              <div class="phone"><span>Visita $</span><input id="qvis" inputmode="numeric" placeholder="15.000" aria-label="Precio de la visita"></div>
+              <label class="check" style="margin-top:10px"><input type="checkbox" id="qcred" checked> Si me contrata el arreglo, le descuento la visita del total.</label></div>
+            <div class="row2" id="qrange" hidden>
               <div class="phone"><span>Desde $</span><input id="qmin" inputmode="numeric" placeholder="60.000" aria-label="Desde"></div>
               <div class="phone"><span>Hasta $</span><input id="qmax" inputmode="numeric" placeholder="90.000" aria-label="Hasta"></div></div>
             <div class="phone" id="qfixed" hidden><span>$</span><input id="qfix" inputmode="numeric" placeholder="Ej: 85.000" aria-label="Precio fijo"></div></div>
@@ -164,24 +176,32 @@
           <p class="alert err" id="aerr" hidden></p>
           <button class="btn block" id="ago">Enviar postulación</button>
         </form>`);
-      let qtype = "range";
+      const HELP = {
+        visit: "Precio cerrado por ir, revisar y decirle qué tiene. Se paga completo por la app.",
+        range: "Si hay que ver el trabajo en el lugar, dá un rango. El precio final lo cierran por la app.",
+        fixed: "Si ya está claro qué hay que hacer, poné el precio cerrado.",
+      };
+      let qtype;
       const num = (id) => Number($(id, m.el).value.replace(/\D/g, "")) || 0;
-      $$("[data-q]", m.el).forEach((b) => b.addEventListener("click", () => {
-        qtype = b.dataset.q;
-        $$("[data-q]", m.el).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-        $("#qrange", m.el).hidden = qtype !== "range"; $("#qfixed", m.el).hidden = qtype !== "fixed";
-        $("#qhelp", m.el).textContent = qtype === "range"
-          ? "Si hay que ver el trabajo en el lugar, dá un rango. El precio final lo cierran por la app."
-          : "Si ya está claro qué hay que hacer, poné el precio cerrado.";
-      }));
-      $$("#qmin,#qmax,#qfix", m.el).forEach((i) => i.addEventListener("input", () => {
+      const setQ = (t) => {
+        qtype = t;
+        $$("[data-q]", m.el).forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.q === t)));
+        $("#qvisit", m.el).hidden = t !== "visit"; $("#qrange", m.el).hidden = t !== "range"; $("#qfixed", m.el).hidden = t !== "fixed";
+        $("#qhelp", m.el).textContent = HELP[t];
+      };
+      setQ(job.needs_diagnosis ? "visit" : "range");
+      $$("[data-q]", m.el).forEach((b) => b.addEventListener("click", () => setQ(b.dataset.q)));
+      $$("#qmin,#qmax,#qfix,#qvis", m.el).forEach((i) => i.addEventListener("input", () => {
         const n = i.value.replace(/\D/g, ""); i.value = n ? Number(n).toLocaleString("es-AR") : "";
       }));
       $("#af", m.el).addEventListener("submit", async (e) => {
         e.preventDefault();
         const err = $("#aerr", m.el), fail = (t) => { err.textContent = t; err.hidden = false; };
         let quote, quoteMax = null;
-        if (qtype === "range") {
+        if (qtype === "visit") {
+          quote = num("#qvis");
+          if (!quote) return fail("Poné el precio de la visita.");
+        } else if (qtype === "range") {
           quote = num("#qmin"); quoteMax = num("#qmax");
           if (!quote || !quoteMax) return fail("Completá el rango: desde y hasta.");
           if (quoteMax <= quote) return fail("El “hasta” tiene que ser mayor que el “desde”.");
@@ -191,7 +211,7 @@
           if (!quote) return fail("Poné el precio.");
         }
         const go = $("#ago", m.el); go.disabled = true; go.textContent = "Enviando…";
-        const { error } = await sb.from("applications").insert({ job_id: job.id, worker_id: ME.user.id, initial_quote: quote, quote_type: qtype, quote_max: quoteMax, availability: $("#avail", m.el).value.trim() || null, message: $("#msg", m.el).value.trim() });
+        const { error } = await sb.from("applications").insert({ job_id: job.id, worker_id: ME.user.id, initial_quote: quote, quote_type: qtype, quote_max: quoteMax, visit_credited: qtype === "visit" && $("#qcred", m.el).checked, availability: $("#avail", m.el).value.trim() || null, message: $("#msg", m.el).value.trim() });
         if (error) { err.textContent = friendlyError(error); err.hidden = false; go.disabled = false; go.textContent = "Enviar postulación"; return; }
         m.close(); toast("¡Postulación enviada! Te avisamos cuando te respondan."); loadJobs();
       });
@@ -203,7 +223,8 @@
       const files = [];
       const m = openModal("Publicar un pedido", `
         <form class="form" id="jf" novalidate>
-          <label class="f">¿Qué necesitás? <select id="jt"><option value="">Elegí el oficio</option>${TRADES.map((t) => `<option value="${t.id}"${t.id === trade ? " selected" : ""}>${t.emoji} ${esc(t.name)}</option>`).join("")}</select></label>
+          ${kindPickerHtml()}
+          <label class="f">Oficio <select id="jt"><option value="">Elegí el oficio</option>${TRADES.map((t) => `<option value="${t.id}"${t.id === trade ? " selected" : ""}>${t.emoji} ${esc(t.name)}</option>`).join("")}</select></label>
           <label class="f">Título <input id="jtitle" maxlength="90" placeholder="Ej: Instalar split de 3000 frigorías"></label>
           <label class="f">Detalles <textarea id="jdesc" maxlength="1200" placeholder="Contá qué pasa, medidas, marca del equipo, acceso, etc."></textarea></label>
           <div><div class="f-label">Fotos <span class="hint">(opcional, ayudan a presupuestar)</span></div>
@@ -214,6 +235,8 @@
           <p class="alert err" id="jerr" hidden></p>
           <button class="btn block" id="jgo">Publicar pedido</button>
         </form>`);
+      const isDiag = bindKindPicker(m.el);
+      if (params.get("diag") === "1") $("[data-kind=diag]", m.el).click();
       $$("#jup input", m.el).forEach((inp) => inp.addEventListener("change", (e) => {
         const f = e.target.files[0]; if (!f) return; files[inp.dataset.i] = f;
         const box = inp.parentElement, old = $("img", box); if (old) old.remove();
@@ -231,7 +254,7 @@
           const urls = [], fs = files.filter(Boolean);
           for (let i = 0; i < fs.length; i++) { go.textContent = `Subiendo fotos (${i + 1}/${fs.length})…`; urls.push(await uploadImage("media", fs[i], "pedido")); }
           go.textContent = "Publicando…";
-          const { error } = await sb.from("jobs").insert({ client_id: ME.user.id, trade_id: t, title, description: $("#jdesc", m.el).value.trim(), zone, desired_date: $("#jdate", m.el).value || null, media_urls: urls });
+          const { error } = await sb.from("jobs").insert({ client_id: ME.user.id, trade_id: t, title, description: $("#jdesc", m.el).value.trim(), zone, desired_date: $("#jdate", m.el).value || null, needs_diagnosis: isDiag(), media_urls: urls });
           if (error) throw error;
           m.close(); toast("¡Pedido publicado! Te avisamos cuando lleguen postulaciones."); loadJobs();
         } catch (ex) { show(friendlyError(ex)); go.disabled = false; go.textContent = "Publicar pedido"; }

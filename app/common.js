@@ -55,10 +55,34 @@ function money(n) {
 // Presupuesto de una postulación: precio fijo o rango estimado
 function quoteText(a) {
   if (!a) return "";
+  if (a.quote_type === "visit") return money(a.initial_quote);
   return a.quote_type === "range" && a.quote_max ? `${money(a.initial_quote)} – ${money(a.quote_max)}` : money(a.initial_quote);
 }
 function quoteLabel(a) {
-  return a && a.quote_type === "range" ? "Estimado" : "Precio fijo";
+  if (!a) return "";
+  if (a.quote_type === "visit") return a.visit_credited ? "🔍 Visita (se descuenta)" : "🔍 Visita de diagnóstico";
+  return a.quote_type === "range" ? "Estimado" : "Precio fijo";
+}
+
+// Selector "¿Sabés qué necesitás?" al publicar un pedido
+function kindPickerHtml() {
+  return `<div class="f"><div class="f-label">¿Sabés qué hay que hacer?</div>
+    <div class="kind-pick" role="radiogroup" aria-label="Tipo de pedido">
+      <button type="button" class="kind" role="radio" data-kind="job" aria-checked="true">
+        <span class="k-ic">🛠️</span><b>Sé lo que necesito</b><small>Ej: instalar un split, cambiar un disyuntor</small></button>
+      <button type="button" class="kind diag" role="radio" data-kind="diag" aria-checked="false">
+        <span class="k-ic">🔍</span><b>Necesito un diagnóstico</b><small>Ej: "mi aire no enfría". Un profesional va, revisa y te dice qué tiene</small></button>
+    </div>
+    <p class="alert diag-info small" data-kind-info hidden>🔍 Los profesionales te ofrecen una <b>visita de diagnóstico a precio fijo</b>, que pagás por la app. Después te pasan el presupuesto del arreglo, y muchos te descuentan la visita si lo hacés con ellos.</p></div>`;
+}
+function bindKindPicker(root) {
+  let diag = false;
+  root.querySelectorAll("[data-kind]").forEach((b) => b.addEventListener("click", () => {
+    diag = b.dataset.kind === "diag";
+    root.querySelectorAll("[data-kind]").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+    root.querySelector("[data-kind-info]").hidden = !diag;
+  }));
+  return () => diag;
 }
 function toast(msg, ms = 2800) {
   const t = document.createElement("div");

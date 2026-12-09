@@ -195,6 +195,7 @@
       const first = esc((P.full_name || "").split(" ")[0]);
       const m = openModal(`Pedir presupuesto a ${first}`, `
         <form class="form" id="cf" novalidate>
+          ${kindPickerHtml()}
           <label class="f">Oficio <select id="ct">${(P.trades.length ? P.trades : TRADES).map((t) => `<option value="${t.id}">${t.emoji} ${esc(t.name)}</option>`).join("")}</select></label>
           <label class="f">¿Qué necesitás? <input id="ctitle" maxlength="90" placeholder="Ej: Service de aire y carga de gas"></label>
           <label class="f">Detalles <textarea id="cdesc" maxlength="1200" placeholder="Contá qué pasa, medidas, marca, cuándo lo necesitás…"></textarea></label>
@@ -203,13 +204,14 @@
           <p class="alert err" id="cerr" hidden></p>
           <button class="btn block" id="cgo">Enviar pedido</button>
         </form>`);
+      const isDiag = bindKindPicker(m.el);
       $("#cf", m.el).addEventListener("submit", async (e) => {
         e.preventDefault();
         const err = $("#cerr", m.el), title = $("#ctitle", m.el).value.trim(), zone = $("#czone", m.el).value;
         if (title.length < 5) { err.textContent = "Contá en pocas palabras qué necesitás."; err.hidden = false; return; }
         if (!zone) { err.textContent = "Elegí la zona."; err.hidden = false; return; }
         const go = $("#cgo", m.el); go.disabled = true; go.textContent = "Enviando…";
-        const { error } = await sb.from("jobs").insert({ client_id: ME.user.id, target_worker_id: P.id, trade_id: $("#ct", m.el).value, title, description: $("#cdesc", m.el).value.trim(), zone });
+        const { error } = await sb.from("jobs").insert({ client_id: ME.user.id, target_worker_id: P.id, trade_id: $("#ct", m.el).value, title, description: $("#cdesc", m.el).value.trim(), zone, needs_diagnosis: isDiag() });
         if (error) { err.textContent = friendlyError(error); err.hidden = false; go.disabled = false; go.textContent = "Enviar pedido"; return; }
         m.close(); toast(`¡Listo! Le avisamos a ${P.full_name.split(" ")[0]}.`);
       });

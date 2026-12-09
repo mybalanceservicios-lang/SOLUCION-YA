@@ -42,7 +42,7 @@
       if (!(await requireLogin())) return;
       const box = $("#list");
       const worker = ME.profile && ME.profile.role === "worker";
-      const sel = "id,initial_quote,quote_type,quote_max,status,created_at,message,job:jobs(id,title,trade_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)),worker:profiles!applications_worker_id_fkey(id,full_name,avatar_url)";
+      const sel = "id,initial_quote,quote_type,quote_max,visit_credited,status,created_at,message,job:jobs(id,title,trade_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)),worker:profiles!applications_worker_id_fkey(id,full_name,avatar_url)";
       let q = sb.from("applications").select(sel).order("created_at", { ascending: false }).limit(100);
       if (worker) q = q.eq("worker_id", ME.user.id);
       const { data, error } = await q;

@@ -166,3 +166,21 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); backgrou
   .topbar .logo-mark { width: 30px; height: 30px; font-size: 16px; }
   .topbar .btn.sm { padding-left: 11px; padding-right: 11px; }
 }
+
+/* Diagnóstico */
+:root { --diag: #6D4AFF; --diag-soft: #EFEBFF; }
+.kind-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kind { display: grid; gap: 4px; text-align: left; border: 2px solid var(--line); background: var(--field); border-radius: 16px; padding: 12px; cursor: pointer; font: inherit; color: var(--ink); transition: all .12s; }
+.kind .k-ic { font-size: 26px; }
+.kind b { font-size: 15px; line-height: 1.2; }
+.kind small { color: var(--ink-2); font-size: 12.5px; line-height: 1.3; }
+.kind[aria-checked="true"] { border-color: var(--ink); background: var(--card); box-shadow: 0 0 0 3px rgba(20, 32, 46, .08); }
+.kind.diag[aria-checked="true"] { border-color: var(--diag); box-shadow: 0 0 0 3px rgba(109, 74, 255, .15); }
+.diag-info, .alert.diag-info { background: var(--diag-soft); color: #3B2A99; margin-top: 10px; }
+.job.is-diag { position: relative; border-color: #CFC4FF; box-shadow: inset 4px 0 0 var(--diag), var(--shadow); margin-top: 10px; }
+.diag-tag { position: absolute; top: -12px; right: 14px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; background: var(--diag); color: #fff; font-weight: 800; font-size: 12px; letter-spacing: .06em; padding: 5px 11px; border-radius: 999px; box-shadow: 0 6px 16px rgba(109, 74, 255, .4); }
+.badge.diag { background: var(--diag-soft); color: var(--diag); }
+.chip.diag[aria-pressed="true"] { background: var(--diag); border-color: var(--diag); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.check input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--diag); flex: none; }
+@media (max-width: 380px) { .kind-pick { grid-template-columns: 1fr; } }

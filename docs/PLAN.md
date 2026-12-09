@@ -60,6 +60,7 @@ Fuera de alcance por ahora: **compra y venta de herramientas** (por el riesgo de
 1. El cliente publica: descripción, fotos o audio, barrio y fecha deseada. **No pone precio** (la gente no sabe cuánto cuesta).
 2. La publicación aparece en un **feed para trabajadores**, con filtros por oficio, zona, distancia y fecha.
 3. Los trabajadores **se postulan** con una mini presentación (su perfil funciona como CV), un **presupuesto**: *estimado* "entre $X y $Y" (si hay que ver el trabajo; el máximo hasta 3 veces el mínimo) o *precio fijo* (si ya está claro qué hacer), más su disponibilidad.
+   - **Pedidos de diagnóstico** ("mi aire no enfría"): al publicar, el cliente elige *Sé lo que necesito* o *Necesito un diagnóstico*. Los de diagnóstico se ven distintos en el feed (etiqueta violeta 🔍 DIAGNÓSTICO y filtro "Solo diagnóstico"). El trabajador ofrece una **visita de diagnóstico a precio fijo** (ej. \$15.000), que es una reserva aparte y **se paga completa en la app** (con la misma comisión 5 % + 5 %). Puede marcar "si me contrata el arreglo, le descuento la visita", lo que además incentiva a cerrar el arreglo por la app. Después de la visita manda el presupuesto del arreglo, que es una segunda reserva ligada a la visita.
 4. El cliente compara postulaciones (precio, estrellas, insignias, portafolio) y **elige a quién hablarle**.
 5. Chat dentro de la app, presupuesto final y **reserva con pago**.
 
