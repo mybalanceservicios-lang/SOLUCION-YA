@@ -35,7 +35,7 @@
       if (!(await requireLogin())) return;
       const box = $("#list");
       const worker = ME.profile && ME.profile.role === "worker";
-      const sel = "id,initial_quote,status,created_at,message,job:jobs(id,title,trade_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)),worker:profiles!applications_worker_id_fkey(id,full_name,avatar_url)";
+      const sel = "id,initial_quote,quote_type,quote_max,status,created_at,message,job:jobs(id,title,trade_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)),worker:profiles!applications_worker_id_fkey(id,full_name,avatar_url)";
       let q = sb.from("applications").select(sel).order("created_at", { ascending: false }).limit(100);
       if (worker) q = q.eq("worker_id", ME.user.id);
       const { data, error } = await q;
@@ -53,7 +53,7 @@
         const st = STATUS[a.status] || ["", "gray"];
         return `<div class="conv">${avatarHtml(other, 42)}
           <div class="txt"><b>${esc((other && other.full_name) || "Usuario")}</b><span>${esc((a.job && a.job.title) || "")}</span><span>${esc(a.message || "")}</span></div>
-          <div class="right"><b>${money(a.initial_quote)}</b><br><span class="badge ${st[1]}">${st[0]}</span><br><span class="muted">${timeAgo(a.created_at)}</span></div></div>`;
+          <div class="right"><span class="muted">${quoteLabel(a)}</span><br><b>${quoteText(a)}</b><br><span class="badge ${st[1]}">${st[0]}</span><br><span class="muted">${timeAgo(a.created_at)}</span></div></div>`;
       }).join("")}</div>
       <p class="small muted center" style="margin-top:12px">💬 El chat en tiempo real se suma en el próximo paso.</p>`;
     })();

@@ -90,7 +90,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); backgrou
 .row2 { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
 @media (max-width: 440px) { .row2 { grid-template-columns: 1fr; } }
 .phone { display: flex; }
-.phone span { display: grid; place-items: center; padding: 0 12px; border: 1.5px solid var(--line); border-right: 0; border-radius: 12px 0 0 12px; background: #F1EDE7; font-weight: 600; color: var(--ink-2); }
+.phone span { display: grid; place-items: center; padding: 0 12px; white-space: nowrap; border: 1.5px solid var(--line); border-right: 0; border-radius: 12px 0 0 12px; background: #F1EDE7; font-weight: 600; color: var(--ink-2); }
 .phone input { border-radius: 0 12px 12px 0; }
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--ink-2); }
 .check input { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 1px; accent-color: var(--brand); }

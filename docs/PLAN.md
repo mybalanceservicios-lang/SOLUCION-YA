@@ -57,9 +57,9 @@ Fuera de alcance por ahora: **compra y venta de herramientas** (por el riesgo de
 ## 5. Cómo se contrata: dos modos
 
 ### Modo A: "Publicar un trabajo" (tu idea: feed y postulaciones)
-1. El cliente publica: descripción, fotos o audio, barrio, fecha deseada y presupuesto aproximado (opcional).
-2. La publicación aparece en un **feed para trabajadores**, con filtros por oficio, zona, distancia, fecha y presupuesto.
-3. Los trabajadores **se postulan** con una mini presentación (su perfil funciona como CV), un **presupuesto inicial** y su disponibilidad.
+1. El cliente publica: descripción, fotos o audio, barrio y fecha deseada. **No pone precio** (la gente no sabe cuánto cuesta).
+2. La publicación aparece en un **feed para trabajadores**, con filtros por oficio, zona, distancia y fecha.
+3. Los trabajadores **se postulan** con una mini presentación (su perfil funciona como CV), un **presupuesto**: *estimado* "entre $X y $Y" (si hay que ver el trabajo; el máximo hasta 3 veces el mínimo) o *precio fijo* (si ya está claro qué hacer), más su disponibilidad.
 4. El cliente compara postulaciones (precio, estrellas, insignias, portafolio) y **elige a quién hablarle**.
 5. Chat dentro de la app, presupuesto final y **reserva con pago**.
 

@@ -95,7 +95,7 @@
         : `<div class="card banner"><span class="ic">📣</span><div class="small"><b>¿Necesitás a alguien?</b><br><span class="muted">Publicá tu pedido y recibí presupuestos.</span></div><button class="btn sm" id="newJob">Publicar pedido</button></div>`;
       const nb = $("#newJob"); if (nb) nb.addEventListener("click", newJobModal);
 
-      let q = sb.from("jobs").select("id,title,description,media_urls,zone,desired_date,budget_estimate,is_urgent,created_at,trade_id,client_id,target_worker_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)")
+      let q = sb.from("jobs").select("id,title,description,media_urls,zone,desired_date,is_urgent,created_at,trade_id,client_id,target_worker_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)")
         .eq("status", "open").order("created_at", { ascending: false }).limit(40);
       if (trade) q = q.eq("trade_id", trade);
       const [{ data, error }, mine] = await Promise.all([q,
@@ -121,7 +121,7 @@
           ${j.description ? `<div class="post-body">${esc(j.description)}</div>` : ""}
           ${mediaHtml(j.media_urls)}
           <div class="job-foot"><span class="small muted">${j.desired_date ? "🗓️ " + new Date(j.desired_date + "T00:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "🗓️ A convenir"}</span>
-            <span class="small budget">${j.budget_estimate ? "💰 " + money(j.budget_estimate) : "💰 A convenir"}</span>${action}</div>
+            <span class="small budget">💬 Recibe presupuestos</span>${action}</div>
         </article>`;
       }).join("");
       $$("[data-apply]", box).forEach((b) => b.addEventListener("click", () => applyModal(data.find((j) => j.id === b.dataset.apply))));
@@ -142,20 +142,49 @@
       const m = openModal("Postularme", `
         <p class="muted small" style="margin-bottom:12px">${esc(job.title)}</p>
         <form class="form" id="af" novalidate>
-          <label class="f">Presupuesto inicial <span class="hint">El precio final lo cierran por la app después de hablar.</span>
-            <div class="phone"><span>$</span><input id="quote" inputmode="numeric" placeholder="Ej: 85000"></div></label>
+          <div class="f"><div class="f-label">Tu presupuesto <span class="hint">El cliente no pone precio: lo proponés vos.</span></div>
+            <div class="chips" id="qtype" role="group" aria-label="Tipo de presupuesto">
+              <button type="button" class="chip" data-q="range" aria-pressed="true">Estimado (entre…)</button>
+              <button type="button" class="chip" data-q="fixed" aria-pressed="false">Precio fijo</button></div>
+            <p class="small muted" id="qhelp" style="margin:6px 0 8px">Si hay que ver el trabajo en el lugar, dá un rango. El precio final lo cierran por la app.</p>
+            <div class="row2" id="qrange">
+              <div class="phone"><span>Desde $</span><input id="qmin" inputmode="numeric" placeholder="60.000" aria-label="Desde"></div>
+              <div class="phone"><span>Hasta $</span><input id="qmax" inputmode="numeric" placeholder="90.000" aria-label="Hasta"></div></div>
+            <div class="phone" id="qfixed" hidden><span>$</span><input id="qfix" inputmode="numeric" placeholder="Ej: 85.000" aria-label="Precio fijo"></div></div>
           <label class="f">¿Cuándo podés? <input id="avail" maxlength="80" placeholder="Ej: Este sábado a la mañana"></label>
           <label class="f">Tu mensaje <textarea id="msg" maxlength="800" placeholder="Contá cómo lo harías, tu experiencia en este tipo de trabajos y qué incluye el presupuesto."></textarea></label>
           <p class="alert info small">🔒 No compartas teléfonos ni redes: el chat los oculta automáticamente. Todo se arregla y se paga por la app.</p>
           <p class="alert err" id="aerr" hidden></p>
           <button class="btn block" id="ago">Enviar postulación</button>
         </form>`);
+      let qtype = "range";
+      const num = (id) => Number($(id, m.el).value.replace(/\D/g, "")) || 0;
+      $$("[data-q]", m.el).forEach((b) => b.addEventListener("click", () => {
+        qtype = b.dataset.q;
+        $$("[data-q]", m.el).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        $("#qrange", m.el).hidden = qtype !== "range"; $("#qfixed", m.el).hidden = qtype !== "fixed";
+        $("#qhelp", m.el).textContent = qtype === "range"
+          ? "Si hay que ver el trabajo en el lugar, dá un rango. El precio final lo cierran por la app."
+          : "Si ya está claro qué hay que hacer, poné el precio cerrado.";
+      }));
+      $$("#qmin,#qmax,#qfix", m.el).forEach((i) => i.addEventListener("input", () => {
+        const n = i.value.replace(/\D/g, ""); i.value = n ? Number(n).toLocaleString("es-AR") : "";
+      }));
       $("#af", m.el).addEventListener("submit", async (e) => {
         e.preventDefault();
-        const quote = Number($("#quote", m.el).value.replace(/\D/g, "")), err = $("#aerr", m.el);
-        if (!quote) { err.textContent = "Poné un presupuesto inicial."; err.hidden = false; return; }
+        const err = $("#aerr", m.el), fail = (t) => { err.textContent = t; err.hidden = false; };
+        let quote, quoteMax = null;
+        if (qtype === "range") {
+          quote = num("#qmin"); quoteMax = num("#qmax");
+          if (!quote || !quoteMax) return fail("Completá el rango: desde y hasta.");
+          if (quoteMax <= quote) return fail("El “hasta” tiene que ser mayor que el “desde”.");
+          if (quoteMax > quote * 3) return fail("El rango es muy amplio: el máximo puede ser hasta 3 veces el mínimo. Si no estás seguro, explicá en el mensaje qué hace variar el precio.");
+        } else {
+          quote = num("#qfix");
+          if (!quote) return fail("Poné el precio.");
+        }
         const go = $("#ago", m.el); go.disabled = true; go.textContent = "Enviando…";
-        const { error } = await sb.from("applications").insert({ job_id: job.id, worker_id: ME.user.id, initial_quote: quote, availability: $("#avail", m.el).value.trim() || null, message: $("#msg", m.el).value.trim() });
+        const { error } = await sb.from("applications").insert({ job_id: job.id, worker_id: ME.user.id, initial_quote: quote, quote_type: qtype, quote_max: quoteMax, availability: $("#avail", m.el).value.trim() || null, message: $("#msg", m.el).value.trim() });
         if (error) { err.textContent = friendlyError(error); err.hidden = false; go.disabled = false; go.textContent = "Enviar postulación"; return; }
         m.close(); toast("¡Postulación enviada! Te avisamos cuando te respondan."); loadJobs();
       });
@@ -173,10 +202,8 @@
           <div><div class="f-label">Fotos <span class="hint">(opcional, ayudan a presupuestar)</span></div>
             <div class="uploads" id="jup">${[0, 1, 2, 3].map((i) => `<label class="up">📷<input type="file" accept="image/*" data-i="${i}" aria-label="Foto ${i + 1}"></label>`).join("")}</div></div>
           <label class="f">Zona <select id="jzone">${zoneOptions(ME.profile.zone)}</select></label>
-          <div class="row2">
-            <label class="f">¿Para cuándo? <input id="jdate" type="date" min="${new Date().toISOString().slice(0, 10)}"></label>
-            <label class="f">Presupuesto aprox. <div class="phone"><span>$</span><input id="jbud" inputmode="numeric" placeholder="Opcional"></div></label>
-          </div>
+          <label class="f">¿Para cuándo? <input id="jdate" type="date" min="${new Date().toISOString().slice(0, 10)}"></label>
+          <p class="alert info small">💬 No hace falta que sepas el precio: los profesionales te mandan su presupuesto (un estimado o un precio fijo) y elegís.</p>
           <p class="alert err" id="jerr" hidden></p>
           <button class="btn block" id="jgo">Publicar pedido</button>
         </form>`);
@@ -197,8 +224,7 @@
           const urls = [], fs = files.filter(Boolean);
           for (let i = 0; i < fs.length; i++) { go.textContent = `Subiendo fotos (${i + 1}/${fs.length})…`; urls.push(await uploadImage("media", fs[i], "pedido")); }
           go.textContent = "Publicando…";
-          const bud = Number($("#jbud", m.el).value.replace(/\D/g, "")) || null;
-          const { error } = await sb.from("jobs").insert({ client_id: ME.user.id, trade_id: t, title, description: $("#jdesc", m.el).value.trim(), zone, desired_date: $("#jdate", m.el).value || null, budget_estimate: bud, media_urls: urls });
+          const { error } = await sb.from("jobs").insert({ client_id: ME.user.id, trade_id: t, title, description: $("#jdesc", m.el).value.trim(), zone, desired_date: $("#jdate", m.el).value || null, media_urls: urls });
           if (error) throw error;
           m.close(); toast("¡Pedido publicado! Te avisamos cuando lleguen postulaciones."); loadJobs();
         } catch (ex) { show(friendlyError(ex)); go.disabled = false; go.textContent = "Publicar pedido"; }

@@ -52,6 +52,14 @@ function timeAgo(iso) {
 function money(n) {
   return n == null ? "" : "$ " + Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 }
+// Presupuesto de una postulación: precio fijo o rango estimado
+function quoteText(a) {
+  if (!a) return "";
+  return a.quote_type === "range" && a.quote_max ? `${money(a.initial_quote)} – ${money(a.quote_max)}` : money(a.initial_quote);
+}
+function quoteLabel(a) {
+  return a && a.quote_type === "range" ? "Estimado" : "Precio fijo";
+}
 function toast(msg, ms = 2800) {
   const t = document.createElement("div");
   t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
