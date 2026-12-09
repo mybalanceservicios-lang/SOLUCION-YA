@@ -147,6 +147,7 @@ function renderTopbar() {
         <a class="item" role="menuitem" href="index.html?tab=publicaciones"><span>✨</span><span>Ver trabajos de profesionales</span></a>
       `}
       <a class="item" role="menuitem" href="mensajes.html"><span>💬</span><span>Mensajes</span></a>
+      ${Install.canOffer() ? '<button class="item" role="menuitem" id="installBtn"><span>📲</span><span>Instalar la app</span></button>' : ""}
       <hr>
       <button class="item" role="menuitem" id="logoutBtn"><span>↩️</span><span>Cerrar sesión</span></button>
     </nav>` : ""}`;
@@ -158,9 +159,65 @@ function renderTopbar() {
     btn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); });
     document.addEventListener("click", (e) => { if (!menu.contains(e.target)) close(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    const ib = $("#installBtn"); if (ib) ib.addEventListener("click", () => { close(); Install.prompt(); });
     $("#logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); location.href = "index.html"; });
   }
 }
+
+// ---------- App instalable (PWA) ----------
+const Install = (() => {
+  let deferred = null;
+  const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ua = navigator.userAgent;
+  const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isMobile = isIOS || /android/i.test(ua);
+  const KEY = "sy_install_dismissed";
+  const dismissedRecently = () => Date.now() - Number(localStorage.getItem(KEY) || 0) < 7 * 864e5;
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; maybeCard(); });
+  addEventListener("appinstalled", () => { deferred = null; hideCard(); toast("¡Listo! Ya tenés Solución Ya en tu celular."); });
+
+  function canOffer() { return !standalone() && (!!deferred || isIOS); }
+
+  async function prompt() {
+    hideCard();
+    if (deferred) {
+      deferred.prompt();
+      const { outcome } = await deferred.userChoice;
+      deferred = null;
+      if (outcome !== "accepted") localStorage.setItem(KEY, Date.now());
+      return;
+    }
+    openModal("Instalá Solución Ya", `
+      <p class="muted">Tenela en la pantalla de inicio, como cualquier app. Son 3 pasos:</p>
+      <ol class="steps">
+        <li>Tocá <b>Compartir</b> <span class="kbd">⬆️</span> abajo en Safari.</li>
+        <li>Elegí <b>Agregar a inicio</b> <span class="kbd">➕</span>.</li>
+        <li>Tocá <b>Agregar</b>. ¡Listo!</li>
+      </ol>
+      <p class="small muted">Si estás en Chrome o en otra app (Instagram, WhatsApp), primero abrí este link en <b>Safari</b>.</p>`);
+  }
+
+  function hideCard() { const c = document.getElementById("installCard"); if (c) c.remove(); }
+  function maybeCard() {
+    if (!isMobile || !canOffer() || dismissedRecently() || document.getElementById("installCard")) return;
+    if (!document.body) return addEventListener("DOMContentLoaded", maybeCard);
+    const c = document.createElement("div");
+    c.id = "installCard"; c.className = "install-card"; c.setAttribute("role", "region"); c.setAttribute("aria-label", "Instalar la app");
+    c.innerHTML = `<img src="icons/icon-192.png" alt="" width="44" height="44">
+      <div><b>Instalá Solución Ya</b><small>Abrila desde tu pantalla de inicio, como una app.</small></div>
+      <button class="btn sm" id="icGo">Instalar</button><button class="x" id="icX" aria-label="Ahora no">✕</button>`;
+    document.body.appendChild(c);
+    c.querySelector("#icGo").addEventListener("click", prompt);
+    c.querySelector("#icX").addEventListener("click", () => { localStorage.setItem(KEY, Date.now()); hideCard(); });
+  }
+  // En iPhone no hay aviso automático: mostramos la tarjeta a los pocos segundos.
+  if (isIOS) setTimeout(maybeCard, 4000);
+  return { canOffer, prompt };
+})();
 
 // ---------- Modal simple ----------
 function openModal(title, bodyHtml) {

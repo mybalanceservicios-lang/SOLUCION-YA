@@ -149,3 +149,20 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); backgrou
 .skeleton { height: 120px; border-radius: var(--radius); background: linear-gradient(90deg, #EEE9E2, #F7F4EF, #EEE9E2); background-size: 200% 100%; animation: sk 1.2s infinite; }
 @keyframes sk { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* App instalable */
+.install-card { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 55; max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; box-shadow: var(--shadow); animation: icUp .25s ease-out; }
+.install-card img { border-radius: 12px; flex: none; }
+.install-card div { flex: 1; min-width: 0; line-height: 1.25; }
+.install-card small { display: block; color: var(--ink-2); font-size: 13px; }
+.install-card .x { border: 0; background: none; font-size: 16px; color: var(--ink-2); padding: 6px; cursor: pointer; }
+@keyframes icUp { from { transform: translateY(20px); opacity: 0; } }
+.steps { margin: 14px 0; padding-left: 22px; display: grid; gap: 10px; }
+.kbd { display: inline-block; padding: 0 4px; }
+@media (display-mode: standalone) { .install-card { display: none; } }
+.logo, .topbar .btn { white-space: nowrap; }
+@media (max-width: 420px) {
+  .topbar .logo { font-size: 17px; gap: 6px; }
+  .topbar .logo-mark { width: 30px; height: 30px; font-size: 16px; }
+  .topbar .btn.sm { padding-left: 11px; padding-right: 11px; }
+}

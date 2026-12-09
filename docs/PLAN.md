@@ -188,16 +188,17 @@ No se puede evitar al 100 %. Airbnb tampoco lo logra. La estrategia es doble: **
 
 | Parte | Elección |
 |---|---|
-| App para **Google Play y App Store** | **React Native + Expo** (una sola base de código para Android, iOS y web). Se compila y se sube a las tiendas con EAS Build/Submit |
+| **Lanzamiento: app web instalable (PWA)** | HTML + JS liviano en `app/`, publicado en GitHub Pages. Se instala desde el navegador en la pantalla de inicio (Android: botón "Instalar"; iPhone: Compartir → Agregar a inicio). Se actualiza al instante, sin pasar por revisión de tiendas, y sirve para probar en el barrio en semanas |
+| Después: **Google Play y App Store** | Si la prueba funciona, se empaqueta la misma app: Android con TWA (Bubblewrap/PWABuilder) para Play Store; iOS con Capacitor (Apple pide algo más que una web envuelta: push, cámara, etc.). Si hiciera falta más rendimiento nativo, se evalúa React Native + Expo |
 | Backend, base de datos, autenticación, archivos, chat en tiempo real | **Supabase** (Postgres + PostGIS para distancias) |
 | Login | Teléfono con código por SMS/WhatsApp + Google (+ "Iniciar sesión con Apple", que es obligatorio en iOS si se ofrece login social) |
 | Verificación de identidad | Lanzamiento: DNI + selfie con aprobación manual. Después: proveedor con validación RENAPER y prueba de vida |
 | Pagos de trabajos | Mercado Pago Marketplace (a confirmar) |
 | Plan Pro | In-App Purchase (iOS/Android) o web, según las reglas de cada tienda |
-| Notificaciones | Expo Push |
+| Notificaciones | Web Push (Android y iPhone con la app instalada, iOS 16.4+); en las tiendas, push nativo |
 | Mapas | Google Maps |
 | Filtro del chat e IA de diagnóstico | Reglas + modelo de IA vía API |
-| Perfiles públicos (para Google y para los QR) | La versión web de la misma app de Expo |
+| Perfiles públicos (para Google y para los QR) | Las mismas páginas de la app web |
 | Panel de admin | Pantallas de admin dentro de la app web (rol `admin`) |
 
 ---
@@ -205,8 +206,8 @@ No se puede evitar al 100 %. Airbnb tampoco lo logra. La estrategia es doble: **
 ## 12. Plan intensivo: lanzamiento ~15 de enero de 2027 (6 semanas)
 
 **Recortes para llegar a la fecha:**
-- **Una sola app Expo** para Android, iOS y web.
-- **Primero sale en Google Play y en la web.** Google Play revisa más rápido. La versión para **App Store** se envía a revisión en paralelo y sale apenas Apple la apruebe; su revisión puede tardar y pedir cambios.
+- **Primero sale como app web instalable (PWA)**: rápida de sacar, se actualiza al instante y se prueba con gente real en el barrio sin esperar revisiones de las tiendas.
+- **Después, si funciona, se empaqueta para Google Play** (más rápido de aprobar) **y App Store** (su revisión puede tardar y pedir cambios). Las cuentas de desarrollador se pueden ir abriendo antes.
 - **Verificación en el lanzamiento:** DNI frente y dorso + selfie con prueba de vida subidos en la app, con **aprobación manual en el panel de admin**. La validación automática contra RENAPER se conecta cuando esté la cuenta del proveedor, sin frenar el lanzamiento.
 - **Disputas y garantía:** se resuelven a mano desde el admin.
 - **Para después del lanzamiento:** modo urgente, recordatorios, plan Pro e IA.

@@ -40,6 +40,9 @@ Red social y marketplace de oficios (aire acondicionado, electricistas, piletero
 | `ingresar.html` | Ingreso y recuperación de contraseña |
 | `perfil.html?id=` | Perfil con publicaciones, reseñas e información; seguir y pedir presupuesto |
 | `mensajes.html` | Postulaciones enviadas y recibidas (el chat en tiempo real viene después) |
+| `offline.html` | Se muestra si no hay conexión |
+
+**App instalable (PWA):** `manifest.webmanifest`, íconos en `icons/` y `sw.js`. El service worker trae siempre la versión nueva de la red (se actualiza al instante) y usa la copia guardada solo sin conexión; nunca guarda datos de Supabase. En Android aparece el botón "Instalar"; en iPhone se muestran los pasos (Compartir → Agregar a inicio). También hay "Instalar la app" en el menú de perfil.
 
 **Seguridad:**
 - Teléfono, DNI y fecha de nacimiento son privados.

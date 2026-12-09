@@ -1,0 +1,23 @@
+{
+  "name": "Solución Ya · Oficios en CABA y Zona Norte",
+  "short_name": "Solución Ya",
+  "description": "Profesionales de oficios verificados en CABA y Zona Norte. Pedí presupuestos, contratá y pagá seguro.",
+  "lang": "es-AR",
+  "id": "./index.html",
+  "start_url": "./index.html?src=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F2EC",
+  "theme_color": "#FF5A1F",
+  "categories": ["business", "lifestyle", "social"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Publicar un pedido", "url": "./index.html?tab=trabajos&nuevo=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mensajes", "url": "./mensajes.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
