@@ -184,3 +184,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); backgrou
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--ink-2); cursor: pointer; }
 .check input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--diag); flex: none; }
 @media (max-width: 380px) { .kind-pick { grid-template-columns: 1fr; } }
+
+/* Política de cancelación y textos */
+.linkish { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.policy { display: grid; gap: 14px; }
+.policy section { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.policy h3 { font-size: 15px; margin-bottom: 6px; }
+.policy dl { display: grid; gap: 4px; margin: 0; }
+.policy dt { font-weight: 700; font-size: 14px; margin-top: 6px; }
+.policy dd { margin: 0; color: var(--ink-2); font-size: 14px; }
+.meta-label { font-weight: 700; color: var(--ink); }

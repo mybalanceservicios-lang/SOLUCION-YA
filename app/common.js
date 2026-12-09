@@ -188,6 +188,36 @@ function renderTopbar() {
   }
 }
 
+// ---------- Política de cancelación ----------
+function cancelPolicyLink(text = "Ver política de cancelación") {
+  return `<button type="button" class="linkish" data-cancel-policy>${esc(text)}</button>`;
+}
+function cancelPolicyModal() {
+  openModal("Política de cancelación", `
+    <p class="muted small" style="margin-bottom:12px">El pago queda retenido en la app hasta que el trabajo está hecho. Si algo se cancela:</p>
+    <div class="policy">
+      <section><h3>Si cancela el cliente</h3>
+        <dl>
+          <dt>Con 24 h o más de anticipación</dt><dd>Se le devuelve el trabajo completo. Solo se retiene el cargo de servicio.</dd>
+          <dt>Con menos de 24 h</dt><dd>La seña (20 % del trabajo) queda para el profesional. El resto se devuelve.</dd>
+          <dt>Si contrató para el mismo día</dt><dd>Tiene 30 minutos después de pagar para cancelar sin seña. Después, aplica la regla de menos de 24 h.</dd>
+        </dl></section>
+      <section><h3>Si cancela el profesional</h3>
+        <dl>
+          <dt>Con 24 h o más de anticipación</dt><dd>Se le devuelve todo al cliente, incluido el cargo de servicio.</dd>
+          <dt>Con menos de 24 h</dt><dd>Se le devuelve todo al cliente y el profesional recibe una penalización.</dd>
+        </dl></section>
+      <section><h3>Si el profesional no aparece</h3>
+        <dl>
+          <dt>Pasada 1 hora del horario acordado</dt><dd>El cliente lo avisa desde la reserva. Se le devuelve todo y el profesional recibe una penalización. El profesional tiene 24 h para rechazar el aviso; en ese caso lo revisa el equipo de Solución Ya.</dd>
+        </dl></section>
+      <p class="small muted"><b>Penalizaciones:</b> con 3 en 90 días, el profesional no puede postularse a nuevos trabajos hasta que venzan.</p>
+    </div>`);
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-cancel-policy]")) { e.preventDefault(); cancelPolicyModal(); }
+});
+
 // ---------- App instalable (PWA) ----------
 const Install = (() => {
   let deferred = null;

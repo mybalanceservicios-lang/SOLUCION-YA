@@ -201,6 +201,7 @@
           <label class="f">Detalles <textarea id="cdesc" maxlength="1200" placeholder="Contá qué pasa, medidas, marca, cuándo lo necesitás…"></textarea></label>
           <label class="f">Zona <select id="czone">${zoneOptions(ME.profile.zone)}</select></label>
           <p class="alert info small">🔒 ${first} te responde con un presupuesto por la app. Por seguridad no se comparten teléfonos: se reserva y se paga por acá.</p>
+          <p class="small muted">Si el profesional no aparece, se te devuelve todo. ${cancelPolicyLink()}</p>
           <p class="alert err" id="cerr" hidden></p>
           <button class="btn block" id="cgo">Enviar pedido</button>
         </form>`);

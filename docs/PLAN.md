@@ -96,7 +96,15 @@ Sirve para inundaciones, cortes de luz, la heladera que no enfría o el aire que
 **Casos especiales que hay que resolver:**
 - **Materiales:** muchos trabajos necesitan comprar materiales antes. Se permite un **anticipo para materiales** (por ejemplo, hasta 30–50 %) que se libera al aceptar, y el resto al terminar.
 - **El presupuesto cambia en el lugar:** el trabajador manda un "presupuesto adicional" por la app, el cliente lo aprueba y paga la diferencia.
-- **Cancelaciones:** política clara. Por ejemplo, gratis hasta 24 h antes; después se cobra la visita.
+- **Cancelaciones (ya en la base de datos, se ve en la app con "Ver política de cancelación"):**
+  - Cliente cancela con ≥ 24 h: se le devuelve el trabajo; se retiene el cargo de servicio.
+  - Cliente cancela con < 24 h: la **seña (20 % del trabajo)** queda para el profesional (menos su comisión); el resto se devuelve.
+  - **Contratado para el mismo día** (reservado con < 24 h de anticipación): el cliente tiene **30 min después de pagar** para cancelar sin seña; después aplica la regla de < 24 h.
+  - Profesional cancela con ≥ 24 h: se devuelve todo al cliente, sin penalización. Con < 24 h: se devuelve todo y **penalización**.
+  - **Profesional no aparece:** pasada 1 h del horario, el cliente lo avisa; si el profesional no lo rechaza en 24 h, se devuelve todo y hay **penalización**. Si lo rechaza, pasa a reclamo y lo resuelve un admin.
+  - **3 penalizaciones en 90 días:** no puede postularse hasta que venzan.
+  - Todos los valores (24 h, 20 %, 30 min, 3 en 90 días) son configurables sin tocar código.
+  - Las comisiones de cada reserva quedan fijas al crearla: si se cambia el porcentaje, no afecta reservas ya hechas.
 
 **Comisión (decidida, repartida como Airbnb): 10 % en total**
 - Cliente: **5 %** de "cargo por servicio y protección", que se suma al precio.
@@ -111,6 +119,12 @@ Sirve para inundaciones, cortes de luz, la heladera que no enfría o el aire que
 - **Antes de cobrar el primer peso:** consultar a un contador o abogado sobre facturación (monotributo de los trabajadores, cómo factura la plataforma su comisión, ARCA) y términos y condiciones.
 
 ---
+
+### Chat (próximo a construir): lo pedido hasta ahora
+- Texto, **fotos y videos**. Teléfonos, alias, CBU y redes ocultos hasta reservar.
+- **Pedidos de diagnóstico:** antes de reservar el arreglo, la app pregunta "¿Pudieron obtener un diagnóstico concreto?". Si es **Sí**, se carga el **precio pactado** y pasa a la reserva del arreglo. Si es **No**, se cierra la visita.
+- **"Solicitar un nuevo trabajo"** desde el chat con un profesional que ya te hizo un trabajo: le llega por privado (pedido directo), para volver a contratarlo por la app.
+- **Favoritos:** guardar profesionales para volver a contratarlos.
 
 ## 7. Cómo evitar que arreglen por afuera
 

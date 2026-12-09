@@ -29,6 +29,7 @@
     .job .post-body { padding-top: 4px; color: var(--ink-2); }
     .job-foot { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 10px 16px; border-top: 1px solid var(--line); }
     .job-foot .btn { margin-left: auto; }
+    .jf-meta { display: grid; gap: 2px; }
     .budget { font-weight: 700; }
     .composer { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 14px; cursor: pointer; }
     .composer span.fake { flex: 1; border: 1.5px solid var(--line); background: var(--field); border-radius: 999px; padding: 10px 14px; color: var(--ink-3); }
@@ -134,8 +135,8 @@
           <div class="job-title">${esc(j.title)}</div>
           ${j.description ? `<div class="post-body">${esc(j.description)}</div>` : ""}
           ${mediaHtml(j.media_urls)}
-          <div class="job-foot"><span class="small muted">${j.desired_date ? "🗓️ " + new Date(j.desired_date + "T00:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "🗓️ A convenir"}</span>
-            <span class="small budget">${j.needs_diagnosis ? "🔍 Visita" : "💬 Recibe presupuestos"}</span>${action}</div>
+          <div class="job-foot"><div class="jf-meta"><span class="small muted"><span class="meta-label">Fecha:</span> ${j.desired_date ? new Date(j.desired_date + "T00:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "a convenir"}</span>
+            <span class="small muted"><span class="meta-label">Precio:</span> ${j.needs_diagnosis ? "visita fija" : "a cotizar"}</span></div>${action}</div>
         </article>`;
       }).join("");
       $$("[data-apply]", box).forEach((b) => b.addEventListener("click", () => applyModal(data.find((j) => j.id === b.dataset.apply))));
@@ -173,6 +174,7 @@
           <label class="f">¿Cuándo podés? <input id="avail" maxlength="80" placeholder="Ej: Este sábado a la mañana"></label>
           <label class="f">Tu mensaje <textarea id="msg" maxlength="800" placeholder="Contá cómo lo harías, tu experiencia en este tipo de trabajos y qué incluye el presupuesto."></textarea></label>
           <p class="alert info small">🔒 No compartas teléfonos ni redes: el chat los oculta automáticamente. Todo se arregla y se paga por la app.</p>
+          <p class="small muted">Si cancelás con menos de 24 h o no te presentás, se le devuelve todo al cliente y recibís una penalización. ${cancelPolicyLink()}</p>
           <p class="alert err" id="aerr" hidden></p>
           <button class="btn block" id="ago">Enviar postulación</button>
         </form>`);
@@ -232,6 +234,7 @@
           <label class="f">Zona <select id="jzone">${zoneOptions(ME.profile.zone)}</select></label>
           <label class="f">¿Para cuándo? <input id="jdate" type="date" min="${new Date().toISOString().slice(0, 10)}"></label>
           <p class="alert info small">💬 No hace falta que sepas el precio: los profesionales te mandan su presupuesto (un estimado o un precio fijo) y elegís.</p>
+          <p class="small muted">Pagás por la app y la plata queda retenida hasta que el trabajo está hecho. Si el profesional no aparece, se te devuelve todo. ${cancelPolicyLink()}</p>
           <p class="alert err" id="jerr" hidden></p>
           <button class="btn block" id="jgo">Publicar pedido</button>
         </form>`);
