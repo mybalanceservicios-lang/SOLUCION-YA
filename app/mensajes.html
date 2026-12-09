@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Mensajes · Solución Ya</title>
+  <meta name="theme-color" content="#FF5A1F" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    .conv { display: flex; gap: 12px; align-items: center; padding: 14px 16px; }
+    .conv + .conv { border-top: 1px solid var(--line); }
+    .conv .txt { min-width: 0; flex: 1; }
+    .conv .txt b { display: block; }
+    .conv .txt span { display: block; color: var(--ink-2); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conv .right { text-align: right; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1 style="margin:6px 0 4px">Mensajes</h1>
+    <p class="muted small" style="margin-bottom:14px">🔒 Por seguridad, en el chat no se pueden compartir teléfonos, emails ni redes: se ocultan solos. Todo se reserva y se paga por la app.</p>
+    <div id="list"><div class="skeleton"></div></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="common.js"></script>
+  <script>
+    const STATUS = { pending: ["Esperando respuesta", "pend"], accepted: ["Aceptada", "ver"], rejected: ["No elegida", "gray"], withdrawn: ["Retirada", "gray"] };
+    (async () => {
+      await loadMe().catch(() => null);
+      renderTopbar();
+      if (!(await requireLogin())) return;
+      const box = $("#list");
+      const worker = ME.profile && ME.profile.role === "worker";
+      const sel = "id,initial_quote,status,created_at,message,job:jobs(id,title,trade_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)),worker:profiles!applications_worker_id_fkey(id,full_name,avatar_url)";
+      let q = sb.from("applications").select(sel).order("created_at", { ascending: false }).limit(100);
+      if (worker) q = q.eq("worker_id", ME.user.id);
+      const { data, error } = await q;
+      if (error) { box.innerHTML = `<p class="alert err">${esc(friendlyError(error))}</p>`; return; }
+      // Los clientes ven las postulaciones a sus pedidos (la base solo les devuelve esas)
+      const rows = (data || []).filter((a) => worker || (a.worker && a.worker.id !== ME.user.id));
+      if (!rows.length) {
+        box.innerHTML = `<div class="card empty"><div>💬</div><b>Todavía no tenés conversaciones.</b>
+          <p class="small">${worker ? "Cuando te postules a un trabajo, la charla con el cliente aparece acá." : "Cuando un profesional se postule a tu pedido, aparece acá."}</p>
+          <p style="margin-top:12px"><a class="btn sm" href="index.html?tab=trabajos${worker ? "" : "&nuevo=1"}">${worker ? "Ver trabajos" : "Publicar un pedido"}</a></p></div>`;
+        return;
+      }
+      box.innerHTML = `<div class="card">${rows.map((a) => {
+        const other = worker ? (a.job && a.job.client) : a.worker;
+        const st = STATUS[a.status] || ["", "gray"];
+        return `<div class="conv">${avatarHtml(other, 42)}
+          <div class="txt"><b>${esc((other && other.full_name) || "Usuario")}</b><span>${esc((a.job && a.job.title) || "")}</span><span>${esc(a.message || "")}</span></div>
+          <div class="right"><b>${money(a.initial_quote)}</b><br><span class="badge ${st[1]}">${st[0]}</span><br><span class="muted">${timeAgo(a.created_at)}</span></div></div>`;
+      }).join("")}</div>
+      <p class="small muted center" style="margin-top:12px">💬 El chat en tiempo real se suma en el próximo paso.</p>`;
+    })();
+  </script>
+</body>
+</html>

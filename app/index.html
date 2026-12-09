@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Solución Ya · Oficios en CABA y Zona Norte</title>
+  <meta name="description" content="Trabajos y publicaciones de profesionales verificados de CABA y Zona Norte: aire acondicionado, electricistas, pileteros, plomeros y más." />
+  <meta name="theme-color" content="#FF5A1F" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    .hello { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin: 4px 0 14px; }
+    .hello h1 { font-size: 22px; }
+    .sticky-tabs { position: sticky; top: 63px; z-index: 30; background: var(--bg); padding: 6px 0 10px; }
+    .filters { margin: 10px 0 2px; }
+    .banner { display: flex; gap: 12px; align-items: center; padding: 14px 16px; margin-bottom: 14px; }
+    .banner .ic { font-size: 28px; }
+    .banner .btn { margin-left: auto; }
+    .job-title { font-weight: 700; font-size: 17px; padding: 10px 16px 0; }
+    .job .post-body { padding-top: 4px; color: var(--ink-2); }
+    .job-foot { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); }
+    .job-foot .btn { margin-left: auto; }
+    .budget { font-weight: 700; }
+    .composer { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 14px; cursor: pointer; }
+    .composer span.fake { flex: 1; border: 1.5px solid var(--line); background: var(--field); border-radius: 999px; padding: 10px 14px; color: var(--ink-3); }
+    .uploads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .up { position: relative; border: 2px dashed var(--line); border-radius: 12px; aspect-ratio: 1; display: grid; place-items: center; background: var(--field); cursor: pointer; overflow: hidden; font-size: 22px; }
+    .up input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .up img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="hello">
+      <div><h1 id="helloTitle">Oficios cerca tuyo</h1><p class="muted small">📍 CABA y Zona Norte</p></div>
+    </div>
+
+    <div class="sticky-tabs">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="t-trabajos" aria-controls="p-trabajos" data-tab="trabajos">🧰 Trabajos</button>
+        <button class="tab" role="tab" id="t-publicaciones" aria-controls="p-publicaciones" data-tab="publicaciones">✨ Publicaciones</button>
+      </div>
+      <div class="chips scroll filters" id="filters" role="group" aria-label="Filtrar por oficio"></div>
+    </div>
+
+    <section id="p-trabajos" role="tabpanel" aria-labelledby="t-trabajos" hidden>
+      <div id="jobsTop"></div>
+      <div class="feed" id="jobs"></div>
+    </section>
+
+    <section id="p-publicaciones" role="tabpanel" aria-labelledby="t-publicaciones" hidden>
+      <div id="postsTop"></div>
+      <div class="feed" id="posts"></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="common.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    let tab = params.get("tab");
+    let trade = null;
+    let myFollows = new Set();
+
+    // ---------- Pestañas y filtros ----------
+    function setTab(t) {
+      tab = t;
+      $$(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+      $("#p-trabajos").hidden = t !== "trabajos";
+      $("#p-publicaciones").hidden = t !== "publicaciones";
+      const u = new URL(location); u.searchParams.set("tab", t); u.searchParams.delete("nuevo"); history.replaceState(null, "", u);
+      load();
+    }
+    $$(".tab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+    $("#filters").innerHTML = `<button class="chip" data-t="" aria-pressed="true">Todos</button>` +
+      TRADES.map((t) => `<button class="chip" data-t="${t.id}" aria-pressed="false">${t.emoji} ${esc(t.short)}</button>`).join("");
+    $$("#filters .chip").forEach((c) => c.addEventListener("click", () => {
+      trade = c.dataset.t || null;
+      $$("#filters .chip").forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
+      load();
+    }));
+
+    const load = () => (tab === "trabajos" ? loadJobs() : loadPosts());
+    const loading = (el) => (el.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>');
+    const isWorker = () => ME && ME.profile && ME.profile.role === "worker";
+    const isApproved = () => isWorker() && ME.profile.verification_status === "approved";
+
+    // ---------- Trabajos (pedidos de clientes) ----------
+    async function loadJobs() {
+      const box = $("#jobs"); loading(box);
+      $("#jobsTop").innerHTML = isWorker()
+        ? (isApproved() ? "" : `<div class="card banner"><span class="ic">🪪</span><div class="small"><b>Verificá tu identidad para postularte.</b><br><span class="muted">${ME.profile.verification_status === "pending" ? "Tu verificación está en revisión." : "Es rápido: DNI y una selfie."}</span></div>${ME.profile.verification_status === "pending" ? "" : '<a class="btn sm" href="registro.html?paso=verificacion">Verificar</a>'}</div>`)
+        : `<div class="card banner"><span class="ic">📣</span><div class="small"><b>¿Necesitás a alguien?</b><br><span class="muted">Publicá tu pedido y recibí presupuestos.</span></div><button class="btn sm" id="newJob">Publicar pedido</button></div>`;
+      const nb = $("#newJob"); if (nb) nb.addEventListener("click", newJobModal);
+
+      let q = sb.from("jobs").select("id,title,description,media_urls,zone,desired_date,budget_estimate,is_urgent,created_at,trade_id,client_id,target_worker_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)")
+        .eq("status", "open").order("created_at", { ascending: false }).limit(40);
+      if (trade) q = q.eq("trade_id", trade);
+      const [{ data, error }, mine] = await Promise.all([q,
+        isWorker() ? sb.from("applications").select("job_id").eq("worker_id", ME.user.id) : Promise.resolve({ data: [] })]);
+      if (error) { box.innerHTML = `<p class="alert err">${esc(friendlyError(error))}</p>`; return; }
+      const applied = new Set((mine.data || []).map((a) => a.job_id));
+      if (!data.length) {
+        box.innerHTML = `<div class="card empty"><div>🧰</div><b>Todavía no hay pedidos${trade ? " de este oficio" : ""}.</b><p class="small">${isWorker() ? "Te avisamos cuando aparezcan en tu zona." : "¡Publicá el primero!"}</p></div>`;
+        return;
+      }
+      box.innerHTML = data.map((j) => {
+        const t = tradeById(j.trade_id) || {};
+        const own = ME && j.client_id === ME.user.id;
+        let action = "";
+        if (own) action = `<span class="badge gray">${j.target_worker_id ? "Pedido directo" : "Tu pedido"}</span>`;
+        else if (isWorker()) action = applied.has(j.id) ? '<span class="badge ver">✓ Ya te postulaste</span>' : `<button class="btn sm" data-apply="${j.id}">Postularme</button>`;
+        else if (!ME) action = '<a class="btn sm" href="registro.html">Soy profesional</a>';
+        return `<article class="card job">
+          <div class="post-head">${avatarHtml(j.client, 38)}<div class="who"><b>${esc(t.emoji || "")} ${esc(t.name || "Oficio")}</b><small>${esc(shortZone(j.zone))} · ${timeAgo(j.created_at)}</small></div>
+            ${j.is_urgent ? '<span class="badge brand" style="margin-left:auto">🚨 Urgente</span>' : ""}
+            ${ME && j.target_worker_id === ME.user.id ? '<span class="badge ver" style="margin-left:auto">⭐ Te lo pidieron a vos</span>' : ""}</div>
+          <div class="job-title">${esc(j.title)}</div>
+          ${j.description ? `<div class="post-body">${esc(j.description)}</div>` : ""}
+          ${mediaHtml(j.media_urls)}
+          <div class="job-foot"><span class="small muted">${j.desired_date ? "🗓️ " + new Date(j.desired_date + "T00:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "🗓️ A convenir"}</span>
+            <span class="small budget">${j.budget_estimate ? "💰 " + money(j.budget_estimate) : "💰 A convenir"}</span>${action}</div>
+        </article>`;
+      }).join("");
+      $$("[data-apply]", box).forEach((b) => b.addEventListener("click", () => applyModal(data.find((j) => j.id === b.dataset.apply))));
+    }
+
+    function mediaHtml(urls) {
+      const u = (urls || []).filter((x) => /^https:\/\//.test(x)).slice(0, 4);
+      if (!u.length) return "";
+      return `<div class="media ${u.length === 1 ? "one" : ""}">${u.map((x) => `<img src="${esc(x)}" alt="" loading="lazy">`).join("")}</div>`;
+    }
+
+    function applyModal(job) {
+      if (!isApproved()) {
+        const m = openModal("Verificá tu identidad", `<p class="muted">Para postularte, primero tenemos que verificar tu identidad. Así los clientes confían en vos.</p>
+          <div style="display:grid;gap:10px;margin-top:14px">${ME.profile.verification_status === "pending" ? '<p class="alert info">Tu verificación está en revisión. Te avisamos apenas esté.</p>' : '<a class="btn block" href="registro.html?paso=verificacion">Verificar ahora</a>'}</div>`);
+        return m;
+      }
+      const m = openModal("Postularme", `
+        <p class="muted small" style="margin-bottom:12px">${esc(job.title)}</p>
+        <form class="form" id="af" novalidate>
+          <label class="f">Presupuesto inicial <span class="hint">El precio final lo cierran por la app después de hablar.</span>
+            <div class="phone"><span>$</span><input id="quote" inputmode="numeric" placeholder="Ej: 85000"></div></label>
+          <label class="f">¿Cuándo podés? <input id="avail" maxlength="80" placeholder="Ej: Este sábado a la mañana"></label>
+          <label class="f">Tu mensaje <textarea id="msg" maxlength="800" placeholder="Contá cómo lo harías, tu experiencia en este tipo de trabajos y qué incluye el presupuesto."></textarea></label>
+          <p class="alert info small">🔒 No compartas teléfonos ni redes: el chat los oculta automáticamente. Todo se arregla y se paga por la app.</p>
+          <p class="alert err" id="aerr" hidden></p>
+          <button class="btn block" id="ago">Enviar postulación</button>
+        </form>`);
+      $("#af", m.el).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const quote = Number($("#quote", m.el).value.replace(/\D/g, "")), err = $("#aerr", m.el);
+        if (!quote) { err.textContent = "Poné un presupuesto inicial."; err.hidden = false; return; }
+        const go = $("#ago", m.el); go.disabled = true; go.textContent = "Enviando…";
+        const { error } = await sb.from("applications").insert({ job_id: job.id, worker_id: ME.user.id, initial_quote: quote, availability: $("#avail", m.el).value.trim() || null, message: $("#msg", m.el).value.trim() });
+        if (error) { err.textContent = friendlyError(error); err.hidden = false; go.disabled = false; go.textContent = "Enviar postulación"; return; }
+        m.close(); toast("¡Postulación enviada! Te avisamos cuando te respondan."); loadJobs();
+      });
+    }
+
+    function newJobModal() {
+      if (!ME) return (location.href = "registro.html");
+      if (!ME.profile.onboarding_done) return (location.href = "registro.html");
+      const files = [];
+      const m = openModal("Publicar un pedido", `
+        <form class="form" id="jf" novalidate>
+          <label class="f">¿Qué necesitás? <select id="jt"><option value="">Elegí el oficio</option>${TRADES.map((t) => `<option value="${t.id}"${t.id === trade ? " selected" : ""}>${t.emoji} ${esc(t.name)}</option>`).join("")}</select></label>
+          <label class="f">Título <input id="jtitle" maxlength="90" placeholder="Ej: Instalar split de 3000 frigorías"></label>
+          <label class="f">Detalles <textarea id="jdesc" maxlength="1200" placeholder="Contá qué pasa, medidas, marca del equipo, acceso, etc."></textarea></label>
+          <div><div class="f-label">Fotos <span class="hint">(opcional, ayudan a presupuestar)</span></div>
+            <div class="uploads" id="jup">${[0, 1, 2, 3].map((i) => `<label class="up">📷<input type="file" accept="image/*" data-i="${i}" aria-label="Foto ${i + 1}"></label>`).join("")}</div></div>
+          <label class="f">Zona <select id="jzone">${zoneOptions(ME.profile.zone)}</select></label>
+          <div class="row2">
+            <label class="f">¿Para cuándo? <input id="jdate" type="date" min="${new Date().toISOString().slice(0, 10)}"></label>
+            <label class="f">Presupuesto aprox. <div class="phone"><span>$</span><input id="jbud" inputmode="numeric" placeholder="Opcional"></div></label>
+          </div>
+          <p class="alert err" id="jerr" hidden></p>
+          <button class="btn block" id="jgo">Publicar pedido</button>
+        </form>`);
+      $$("#jup input", m.el).forEach((inp) => inp.addEventListener("change", (e) => {
+        const f = e.target.files[0]; if (!f) return; files[inp.dataset.i] = f;
+        const box = inp.parentElement, old = $("img", box); if (old) old.remove();
+        box.insertAdjacentHTML("afterbegin", `<img src="${URL.createObjectURL(f)}" alt="">`);
+      }));
+      $("#jf", m.el).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = $("#jerr", m.el), show = (t) => { err.textContent = t; err.hidden = false; };
+        const t = $("#jt", m.el).value, title = $("#jtitle", m.el).value.trim(), zone = $("#jzone", m.el).value;
+        if (!t) return show("Elegí el oficio.");
+        if (title.length < 5) return show("Escribí un título un poco más claro.");
+        if (!zone) return show("Elegí la zona.");
+        const go = $("#jgo", m.el); go.disabled = true;
+        try {
+          const urls = [], fs = files.filter(Boolean);
+          for (let i = 0; i < fs.length; i++) { go.textContent = `Subiendo fotos (${i + 1}/${fs.length})…`; urls.push(await uploadImage("media", fs[i], "pedido")); }
+          go.textContent = "Publicando…";
+          const bud = Number($("#jbud", m.el).value.replace(/\D/g, "")) || null;
+          const { error } = await sb.from("jobs").insert({ client_id: ME.user.id, trade_id: t, title, description: $("#jdesc", m.el).value.trim(), zone, desired_date: $("#jdate", m.el).value || null, budget_estimate: bud, media_urls: urls });
+          if (error) throw error;
+          m.close(); toast("¡Pedido publicado! Te avisamos cuando lleguen postulaciones."); loadJobs();
+        } catch (ex) { show(friendlyError(ex)); go.disabled = false; go.textContent = "Publicar pedido"; }
+      });
+    }
+
+    // ---------- Publicaciones (trabajos hechos por profesionales) ----------
+    async function loadPosts() {
+      const box = $("#posts"); loading(box);
+      $("#postsTop").innerHTML = isWorker()
+        ? `<div class="card composer" id="composer">${avatarHtml(ME.profile, 42)}<span class="fake">Mostrá un trabajo que hiciste…</span><span style="font-size:22px">📷</span></div>`
+        : "";
+      const c = $("#composer"); if (c) c.addEventListener("click", newPostModal);
+
+      let q = sb.from("posts").select("id,body,media_urls,kind,created_at,trade_id,author_id,author:profiles(id,full_name,avatar_url,verification_status,zone,rating_avg,rating_count),post_likes(count)")
+        .order("created_at", { ascending: false }).limit(40);
+      if (trade) q = q.eq("trade_id", trade);
+      const { data, error } = await q;
+      if (error) { box.innerHTML = `<p class="alert err">${esc(friendlyError(error))}</p>`; return; }
+      let myLikes = new Set();
+      if (ME && data.length) {
+        const [l, f] = await Promise.all([
+          sb.from("post_likes").select("post_id").eq("user_id", ME.user.id).in("post_id", data.map((p) => p.id)),
+          sb.from("follows").select("followed_id").eq("follower_id", ME.user.id)]);
+        myLikes = new Set((l.data || []).map((x) => x.post_id));
+        myFollows = new Set((f.data || []).map((x) => x.followed_id));
+      }
+      if (!data.length) {
+        box.innerHTML = `<div class="card empty"><div>✨</div><b>Todavía no hay publicaciones${trade ? " de este oficio" : ""}.</b><p class="small">${isWorker() ? "¡Subí la primera y mostrá lo que sabés hacer!" : "Pronto vas a ver acá los trabajos de los profesionales."}</p></div>`;
+        return;
+      }
+      box.innerHTML = data.map((p) => {
+        const a = p.author || {}, t = tradeById(p.trade_id);
+        const likes = (p.post_likes && p.post_likes[0] && p.post_likes[0].count) || 0;
+        const own = ME && a.id === ME.user.id;
+        const follow = !own ? `<button class="btn ${myFollows.has(a.id) ? "ghost" : "dark"} sm" data-follow="${esc(a.id)}">${myFollows.has(a.id) ? "Siguiendo" : "Seguir"}</button>` : "";
+        return `<article class="card">
+          <div class="post-head"><a href="perfil.html?id=${esc(a.id)}">${avatarHtml(a, 42)}</a>
+            <a class="who" href="perfil.html?id=${esc(a.id)}"><b>${esc(a.full_name || "Profesional")}</b> ${a.verification_status === "approved" ? '<span class="badge ver">✓</span>' : ""}
+              <small>${t ? esc(t.emoji + " " + t.name) + " · " : ""}${esc(shortZone(a.zone))} · ${timeAgo(p.created_at)}</small></a>${follow}</div>
+          ${p.body ? `<div class="post-body">${esc(p.body)}</div>` : '<div style="height:10px"></div>'}
+          ${mediaHtml(p.media_urls)}
+          <div class="actions">
+            <button class="act ${myLikes.has(p.id) ? "on" : ""}" data-like="${p.id}" data-n="${likes}">${myLikes.has(p.id) ? "❤️" : "🤍"} <span>${likes || ""}</span></button>
+            <a class="act" href="perfil.html?id=${esc(a.id)}">👤 Ver perfil</a>
+            ${!own ? `<a class="act" href="perfil.html?id=${esc(a.id)}&contactar=1">💬 Pedir presupuesto</a>` : ""}
+          </div>
+        </article>`;
+      }).join("");
+      $$("[data-like]", box).forEach((b) => b.addEventListener("click", () => toggleLike(b)));
+      $$("[data-follow]", box).forEach((b) => b.addEventListener("click", () => toggleFollow(b.dataset.follow)));
+    }
+
+    async function toggleLike(b) {
+      if (!ME) return (location.href = "registro.html");
+      const on = b.classList.contains("on"); let n = Number(b.dataset.n);
+      b.classList.toggle("on", !on); n += on ? -1 : 1; b.dataset.n = n;
+      b.innerHTML = `${on ? "🤍" : "❤️"} <span>${n || ""}</span>`;
+      const r = on ? await sb.from("post_likes").delete().eq("post_id", b.dataset.like).eq("user_id", ME.user.id)
+                   : await sb.from("post_likes").insert({ post_id: b.dataset.like, user_id: ME.user.id });
+      if (r.error) toast(friendlyError(r.error));
+    }
+    async function toggleFollow(id) {
+      if (!ME) return (location.href = "registro.html");
+      const on = myFollows.has(id);
+      const r = on ? await sb.from("follows").delete().eq("follower_id", ME.user.id).eq("followed_id", id)
+                   : await sb.from("follows").insert({ follower_id: ME.user.id, followed_id: id });
+      if (r.error) return toast(friendlyError(r.error));
+      on ? myFollows.delete(id) : myFollows.add(id);
+      $$(`[data-follow="${CSS.escape(id)}"]`).forEach((b) => { b.textContent = on ? "Seguir" : "Siguiendo"; b.className = `btn ${on ? "dark" : "ghost"} sm`; });
+    }
+
+    function newPostModal() {
+      const files = [];
+      const m = openModal("Nueva publicación", `
+        <form class="form" id="pf" novalidate>
+          <div class="uploads" id="pup">${[0, 1, 2, 3].map((i) => `<label class="up">📷<input type="file" accept="image/*" data-i="${i}" aria-label="Foto ${i + 1}"></label>`).join("")}</div>
+          <label class="f">Contá el trabajo <textarea id="pbody" maxlength="2000" placeholder="Ej: Puesta en marcha de pileta 8×4 en San Isidro. Cambio de arena del filtro y tratamiento de agua verde."></textarea></label>
+          <label class="f">Oficio <select id="ptrade"><option value="">—</option>${TRADES.map((t) => `<option value="${t.id}">${t.emoji} ${esc(t.name)}</option>`).join("")}</select></label>
+          <p class="alert err" id="perr" hidden></p>
+          <button class="btn block" id="pgo">Publicar</button>
+        </form>`);
+      $$("#pup input", m.el).forEach((inp) => inp.addEventListener("change", (e) => {
+        const f = e.target.files[0]; if (!f) return; files[inp.dataset.i] = f;
+        const box = inp.parentElement, old = $("img", box); if (old) old.remove();
+        box.insertAdjacentHTML("afterbegin", `<img src="${URL.createObjectURL(f)}" alt="">`);
+      }));
+      $("#pf", m.el).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = $("#perr", m.el), fs = files.filter(Boolean), body = $("#pbody", m.el).value.trim();
+        if (!fs.length && !body) { err.textContent = "Subí al menos una foto o escribí algo."; err.hidden = false; return; }
+        const go = $("#pgo", m.el); go.disabled = true;
+        try {
+          const urls = [];
+          for (let i = 0; i < fs.length; i++) { go.textContent = `Subiendo fotos (${i + 1}/${fs.length})…`; urls.push(await uploadImage("media", fs[i], "post")); }
+          const { error } = await sb.from("posts").insert({ author_id: ME.user.id, body, media_urls: urls, trade_id: $("#ptrade", m.el).value || null, kind: "work" });
+          if (error) throw error;
+          m.close(); toast("¡Publicado!"); loadPosts();
+        } catch (ex) { err.textContent = friendlyError(ex); err.hidden = false; go.disabled = false; go.textContent = "Publicar"; }
+      });
+    }
+
+    // ---------- Arranque ----------
+    (async () => {
+      await loadMe().catch(() => null);
+      renderTopbar();
+      if (ME && ME.profile) $("#helloTitle").textContent = `Hola, ${ME.profile.full_name.split(" ")[0] || ""} 👋`;
+      if (!tab) tab = isWorker() ? "trabajos" : "publicaciones";
+      setTab(tab === "trabajos" ? "trabajos" : "publicaciones");
+      if (params.get("nuevo") && !isWorker()) newJobModal();
+    })();
+  </script>
+</body>
+</html>

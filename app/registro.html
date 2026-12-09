@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Crear cuenta · Solución Ya</title>
+  <meta name="theme-color" content="#FF5A1F" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    .wrap { max-width: 560px; }
+    .progress { display: flex; gap: 6px; margin: 4px 0 16px; }
+    .progress i { flex: 1; height: 6px; border-radius: 99px; background: var(--line); }
+    .progress i.on { background: var(--brand); }
+    .step-head { margin-bottom: 14px; }
+    .step-head small { color: var(--brand); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 12px; }
+    .step-head p { color: var(--ink-2); margin-top: 4px; }
+    .choice { display: grid; gap: 12px; }
+    .choice button { display: flex; gap: 14px; align-items: center; text-align: left; padding: 18px; border-radius: var(--radius); border: 2px solid var(--line); background: var(--card); cursor: pointer; transition: border-color .15s, transform .1s; }
+    .choice button:hover { border-color: var(--brand); }
+    .choice button:active { transform: scale(.99); }
+    .choice .ic { font-size: 34px; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--brand-soft); flex: 0 0 auto; }
+    .choice b { font-size: 18px; display: block; }
+    .choice span.d { color: var(--ink-2); font-size: 14.5px; }
+    .pw { position: relative; }
+    .pw button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; font-size: 13px; font-weight: 700; color: var(--ink-2); cursor: pointer; padding: 6px; }
+    .shield { display: flex; gap: 10px; background: var(--blue-soft); color: #1E4FB5; border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+    .uploads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .up { position: relative; border: 2px dashed var(--line); border-radius: 14px; aspect-ratio: 1; display: grid; place-items: center; text-align: center; cursor: pointer; background: var(--field); overflow: hidden; font-size: 13px; font-weight: 600; color: var(--ink-2); padding: 6px; }
+    .up.wide { aspect-ratio: 1.58; }
+    .up:hover { border-color: var(--brand); }
+    .up input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .up img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .up .big { font-size: 26px; display: block; }
+    .up.done { border-style: solid; border-color: var(--ok); }
+    .id-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .id-grid .up.selfie { grid-column: span 2; aspect-ratio: 2.2; }
+    .avatar-up { display: flex; gap: 14px; align-items: center; }
+    .avatar-up .up { width: 96px; border-radius: 50%; flex: 0 0 auto; }
+    .tips { display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
+    .final { text-align: center; padding: 26px 18px; }
+    .final .big { font-size: 54px; }
+    .final h1 { margin: 6px 0; }
+    .final .btns { display: grid; gap: 10px; margin-top: 18px; }
+    .sec { border-top: 1px solid var(--line); padding-top: 14px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a class="logo" href="index.html" style="margin:6px 0 14px"><span class="logo-mark" aria-hidden="true">🔧</span><span>Solución <b>Ya</b></span></a>
+    <div class="progress" id="progress" aria-hidden="true"></div>
+    <div class="card pad" id="stage"><div class="skeleton"></div></div>
+    <p class="center small muted" style="margin-top:14px" id="footNote">¿Ya tenés cuenta? <a href="ingresar.html">Ingresá</a></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="common.js"></script>
+  <script>
+    const PENDING_KEY = "sy_registro_pendiente";
+    const stage = $("#stage");
+    let state = { role: null, profile: null, priv: null, trades: [], verification: null };
+
+    function setProgress(i, total) {
+      $("#progress").innerHTML = Array.from({ length: total }, (_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("");
+    }
+    function stepsFor(role) { return role === "worker" ? ["tipo", "cuenta", "datos", "fotos", "verificacion", "listo"] : ["tipo", "cuenta", "datos", "listo"]; }
+    function showStep(name) {
+      const steps = stepsFor(state.role || "client");
+      setProgress(Math.max(0, steps.indexOf(name)), steps.length);
+      $("#footNote").hidden = !!ME;
+      window.scrollTo(0, 0);
+      ({ tipo: stepTipo, cuenta: stepCuenta, confirmar: stepConfirmar, datos: stepDatos, fotos: stepFotos, verificacion: stepVerificacion, listo: stepListo })[name]();
+    }
+    function showErr(el, msg) { el.textContent = msg; el.hidden = !msg; if (msg) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    function age(dateStr) {
+      const d = new Date(dateStr + "T00:00:00"), now = new Date();
+      let a = now.getFullYear() - d.getFullYear();
+      if (now < new Date(now.getFullYear(), d.getMonth(), d.getDate())) a--;
+      return a;
+    }
+    const cleanPhone = (v) => v.replace(/\D/g, "").replace(/^0/, "").replace(/^54/, "");
+    const validPhone = (d) => d.length >= 10 && d.length <= 13;
+
+    // ---------- Paso 1: tipo de cuenta ----------
+    function stepTipo() {
+      stage.innerHTML = `
+        <div class="step-head"><small>Crear cuenta</small><h1>¿Cómo vas a usar Solución Ya?</h1><p>Podés cambiarlo después escribiéndonos.</p></div>
+        <div class="choice">
+          <button type="button" data-role="worker"><span class="ic">🧰</span><span><b>Soy profesional</b><span class="d">Electricista, piletero, técnico de aire, plomero y más. Quiero mostrar mis trabajos y conseguir clientes.</span></span></button>
+          <button type="button" data-role="client"><span class="ic">🏠</span><span><b>Busco un profesional</b><span class="d">Quiero publicar lo que necesito y contratar a alguien verificado.</span></span></button>
+        </div>`;
+      $$(".choice button", stage).forEach((b) => b.addEventListener("click", () => { state.role = b.dataset.role; showStep("cuenta"); }));
+    }
+
+    // ---------- Paso 2: cuenta ----------
+    function stepCuenta() {
+      const w = state.role === "worker";
+      stage.innerHTML = `
+        <div class="step-head"><small>${w ? "Cuenta de profesional" : "Cuenta de cliente"}</small><h1>Tus datos de acceso</h1>
+          <p>${w ? "Después vas a armar tu perfil y verificar tu identidad." : "Es rápido: en 2 minutos estás publicando tu pedido."}</p></div>
+        <form class="form" id="f" novalidate>
+          <label class="f">Nombre y apellido <input id="name" autocomplete="name" maxlength="80" placeholder="Como figura en tu DNI" required></label>
+          <label class="f">Email <input id="email" type="email" autocomplete="email" placeholder="tu@email.com" required></label>
+          <label class="f">Contraseña
+            <div class="pw"><input id="pass" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres" required><button type="button" id="seePw">Ver</button></div>
+          </label>
+          <div class="row2">
+            <label class="f">WhatsApp <div class="phone"><span>+54</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="11 2345 6789"></div></label>
+            <label class="f">Fecha de nacimiento <input id="birth" type="date" max="${new Date().toISOString().slice(0, 10)}"></label>
+          </div>
+          <div class="shield">🔒 <span>Tu teléfono, tu DNI y tu fecha de nacimiento <b>nunca se muestran</b> a otros usuarios. Todo se habla por el chat de la app.</span></div>
+          <label class="check"><input type="checkbox" id="terms"> <span>Soy mayor de 18 años y acepto los <a href="#" id="termsLink">Términos y condiciones</a> y la <a href="#" id="privLink">Política de privacidad</a>${w ? ", incluida la verificación de identidad con DNI y selfie" : ""}.</span></label>
+          <p class="alert err" id="err" hidden></p>
+          <button class="btn block" id="go">Crear cuenta</button>
+          <button type="button" class="btn ghost block" id="back">Volver</button>
+        </form>`;
+      $("#seePw").addEventListener("click", () => { const p = $("#pass"); p.type = p.type === "password" ? "text" : "password"; $("#seePw").textContent = p.type === "password" ? "Ver" : "Ocultar"; });
+      $("#back").addEventListener("click", () => showStep("tipo"));
+      [$("#termsLink"), $("#privLink")].forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); legalModal(); }));
+      $("#f").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = $("#err"); showErr(err, "");
+        const name = $("#name").value.trim(), email = $("#email").value.trim(), pass = $("#pass").value;
+        const phone = cleanPhone($("#phone").value), birth = $("#birth").value;
+        if (name.split(/\s+/).length < 2) return showErr(err, "Escribí tu nombre y apellido.");
+        if (!/^\S+@\S+\.\S+$/.test(email)) return showErr(err, "Revisá el email.");
+        if (pass.length < 8) return showErr(err, "La contraseña tiene que tener al menos 8 caracteres.");
+        if (!validPhone(phone)) return showErr(err, "Revisá el WhatsApp: código de área + número, sin el 15 (ej: 11 2345 6789).");
+        if (!birth) return showErr(err, "Completá tu fecha de nacimiento.");
+        if (age(birth) < 18) return showErr(err, "Tenés que ser mayor de 18 años para usar Solución Ya.");
+        if (age(birth) > 100) return showErr(err, "Revisá la fecha de nacimiento.");
+        if (!$("#terms").checked) return showErr(err, "Tenés que aceptar los términos para seguir.");
+
+        const go = $("#go"); go.disabled = true; go.textContent = "Creando cuenta…";
+        const pending = { phone: "+54" + phone, birth_date: birth, terms_accepted_at: new Date().toISOString() };
+        try {
+          const { data, error } = await sb.auth.signUp({
+            email, password: pass,
+            options: { data: { full_name: name, role: state.role }, emailRedirectTo: location.href.split("?")[0].split("#")[0] }
+          });
+          if (error) throw error;
+          if (data.user && data.user.identities && data.user.identities.length === 0) throw new Error("already registered");
+          localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+          if (!data.session) { state.email = email; return showStep("confirmar"); }
+          await boot();
+        } catch (ex) {
+          showErr(err, friendlyError(ex));
+        } finally { go.disabled = false; go.textContent = "Crear cuenta"; }
+      });
+    }
+
+    function stepConfirmar() {
+      stage.innerHTML = `<div class="final"><div class="big">📩</div><h1>Confirmá tu email</h1>
+        <p class="muted">Te mandamos un link a <b>${esc(state.email || "tu email")}</b>. Abrilo desde este mismo celular o computadora y seguís desde donde quedaste.</p>
+        <p class="small muted" style="margin-top:10px">¿No llegó? Revisá spam o promociones.</p>
+        <div class="btns"><button class="btn ghost block" id="resend">Reenviar email</button></div></div>`;
+      $("#resend").addEventListener("click", async () => {
+        const { error } = await sb.auth.resend({ type: "signup", email: state.email, options: { emailRedirectTo: location.href.split("?")[0] } });
+        toast(error ? friendlyError(error) : "Listo, te lo reenviamos.");
+      });
+    }
+
+    // ---------- Paso 3: datos del perfil ----------
+    function stepDatos() {
+      const w = state.role === "worker", p = state.profile || {}, priv = state.priv || {};
+      const needLegal = !priv.terms_accepted_at;
+      const selTrades = new Set(state.trades);
+      stage.innerHTML = `
+        <div class="step-head"><small>Tu perfil</small><h1>${w ? "Contanos qué hacés" : "Último paso"}</h1>
+          <p>${w ? "Esto es lo que van a ver los clientes en tu perfil." : "Con esto los profesionales saben que sos una persona real."}</p></div>
+        <form class="form" id="f" novalidate>
+          ${w ? `<div><div class="f-label">Tus oficios <span class="hint">(hasta 3)</span></div><div class="chips" id="trades">
+            ${TRADES.map((t) => `<button type="button" class="chip" data-id="${t.id}" aria-pressed="${selTrades.has(t.id)}">${t.emoji} ${esc(t.short)}</button>`).join("")}</div></div>` : ""}
+          <label class="f">Zona ${w ? "donde trabajás" : "donde vivís"} <select id="zone">${zoneOptions(p.zone)}</select></label>
+          ${w ? `<div class="row2">
+            <label class="f">Hasta qué distancia vas <select id="radius">${[5, 10, 15, 25, 40].map((k) => `<option value="${k}"${(p.service_radius_km || 15) === k ? " selected" : ""}>${k} km</option>`).join("")}</select></label>
+            <label class="f">Años de experiencia <input id="years" type="number" inputmode="numeric" min="0" max="70" value="${p.years_experience ?? ""}" placeholder="Ej: 8"></label>
+          </div>
+          <label class="f">Sobre vos <span class="hint">Qué hacés, en qué te especializás, marcas con las que trabajás.</span>
+            <textarea id="bio" maxlength="600" placeholder="Ej: Técnico de aire acondicionado con 10 años de experiencia. Instalación, carga de gas y service de splits. Trabajo prolijo y con garantía.">${esc(p.bio || "")}</textarea></label>` : ""}
+          <label class="f">Número de DNI <input id="dni" inputmode="numeric" maxlength="10" placeholder="Sin puntos" value="${esc(priv.dni_number || "")}">
+            <span class="hint">Es privado. Lo usamos para que nadie pueda tener cuentas duplicadas${w ? " y para verificar tu identidad" : ""}.</span></label>
+          ${needLegal ? `<div class="sec form">
+            <div class="row2">
+              <label class="f">WhatsApp <div class="phone"><span>+54</span><input id="phone" type="tel" inputmode="tel" placeholder="11 2345 6789"></div></label>
+              <label class="f">Fecha de nacimiento <input id="birth" type="date"></label>
+            </div>
+            <label class="check"><input type="checkbox" id="terms"> <span>Soy mayor de 18 años y acepto los Términos y la Política de privacidad.</span></label></div>` : ""}
+          <p class="alert err" id="err" hidden></p>
+          <button class="btn block" id="go">Guardar y seguir</button>
+        </form>`;
+      if (w) $$("#trades .chip").forEach((c) => c.addEventListener("click", () => {
+        const on = c.getAttribute("aria-pressed") === "true";
+        if (!on && $$('#trades .chip[aria-pressed="true"]').length >= 3) return toast("Podés elegir hasta 3 oficios.");
+        c.setAttribute("aria-pressed", String(!on));
+      }));
+      $("#f").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = $("#err"); showErr(err, "");
+        const zone = $("#zone").value, dni = $("#dni").value.replace(/\D/g, "");
+        const trades = w ? $$('#trades .chip[aria-pressed="true"]').map((c) => c.dataset.id) : [];
+        if (w && !trades.length) return showErr(err, "Elegí al menos un oficio.");
+        if (!zone) return showErr(err, "Elegí tu zona.");
+        if (!/^\d{7,8}$/.test(dni)) return showErr(err, "Revisá el DNI: 7 u 8 números, sin puntos.");
+        const privUpdate = { dni_number: dni };
+        if (needLegal) {
+          const phone = cleanPhone($("#phone").value), birth = $("#birth").value;
+          if (!validPhone(phone)) return showErr(err, "Revisá el WhatsApp.");
+          if (!birth || age(birth) < 18) return showErr(err, "Tenés que ser mayor de 18 años.");
+          if (!$("#terms").checked) return showErr(err, "Tenés que aceptar los términos.");
+          Object.assign(privUpdate, { phone: "+54" + phone, birth_date: birth, terms_accepted_at: new Date().toISOString() });
+        }
+        const go = $("#go"); go.disabled = true; go.textContent = "Guardando…";
+        try {
+          const profUpdate = { zone };
+          if (w) {
+            const years = $("#years").value;
+            Object.assign(profUpdate, { service_radius_km: Number($("#radius").value), years_experience: years === "" ? null : Math.max(0, Math.min(70, Number(years))), bio: $("#bio").value.trim() || null });
+          } else profUpdate.onboarding_done = true;
+          let r = await sb.from("private_contacts").update(privUpdate).eq("user_id", ME.user.id);
+          if (r.error) throw r.error;
+          r = await sb.from("profiles").update(profUpdate).eq("id", ME.user.id);
+          if (r.error) throw r.error;
+          if (w) {
+            r = await sb.from("worker_trades").delete().eq("worker_id", ME.user.id);
+            if (r.error) throw r.error;
+            r = await sb.from("worker_trades").insert(trades.map((t) => ({ worker_id: ME.user.id, trade_id: t })));
+            if (r.error) throw r.error;
+          }
+          await refresh();
+          showStep(w ? "fotos" : "listo");
+        } catch (ex) { showErr(err, friendlyError(ex)); }
+        finally { go.disabled = false; go.textContent = "Guardar y seguir"; }
+      });
+    }
+
+    // ---------- Paso 4: fotos (solo profesionales) ----------
+    function stepFotos() {
+      const p = state.profile || {};
+      const picked = { avatar: null, works: [] };
+      stage.innerHTML = `
+        <div class="step-head"><small>Tu vidriera</small><h1>Sumá tu foto y tus trabajos</h1><p>Los perfiles con fotos de trabajos reciben muchos más mensajes.</p></div>
+        <div class="form">
+          <div class="avatar-up">
+            <label class="up" id="avBox">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : '<span><span class="big">🙂</span>Tu foto</span>'}<input type="file" accept="image/*" id="avIn" aria-label="Foto de perfil"></label>
+            <div class="small muted">Una foto tuya, de frente y con buena luz. Si querés, con la ropa de trabajo.</div>
+          </div>
+          <div><div class="f-label">Fotos de trabajos que hiciste <span class="hint">(hasta 6, mejor si son de antes y después)</span></div>
+            <div class="uploads" id="works">${Array.from({ length: 6 }, (_, i) => `<label class="up"><span><span class="big">📷</span>${i === 0 ? "Agregar" : ""}</span><input type="file" accept="image/*" data-i="${i}" aria-label="Foto de trabajo ${i + 1}"></label>`).join("")}</div></div>
+          <label class="f">Contá algo sobre estos trabajos <span class="hint">(opcional)</span><textarea id="caption" maxlength="500" placeholder="Ej: Instalación de split en Olivos, puesta en marcha de pileta en San Isidro…"></textarea></label>
+          <p class="alert err" id="err" hidden></p>
+          <button class="btn block" id="go">Guardar y seguir</button>
+          <button class="btn ghost block" id="skip">Lo hago después</button>
+        </div>`;
+      const preview = (box, file) => { const url = URL.createObjectURL(file); const old = $("img", box); if (old) old.remove(); box.insertAdjacentHTML("afterbegin", `<img src="${url}" alt="">`); box.classList.add("done"); };
+      $("#avIn").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { picked.avatar = f; preview($("#avBox"), f); } });
+      $$("#works input").forEach((inp) => inp.addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { picked.works[inp.dataset.i] = f; preview(inp.parentElement, f); } }));
+      $("#skip").addEventListener("click", () => { localStorage.setItem("sy_fotos_vistas", "1"); showStep("verificacion"); });
+      $("#go").addEventListener("click", async () => {
+        const err = $("#err"); showErr(err, "");
+        const works = picked.works.filter(Boolean);
+        if (!picked.avatar && !works.length) { localStorage.setItem("sy_fotos_vistas", "1"); return showStep("verificacion"); }
+        const go = $("#go"); go.disabled = true;
+        try {
+          if (picked.avatar) {
+            go.textContent = "Subiendo tu foto…";
+            const url = await uploadImage("media", picked.avatar, "avatar", { maxSide: 600 });
+            const r = await sb.from("profiles").update({ avatar_url: url }).eq("id", ME.user.id); if (r.error) throw r.error;
+          }
+          if (works.length) {
+            const urls = [];
+            for (let i = 0; i < works.length; i++) { go.textContent = `Subiendo fotos (${i + 1}/${works.length})…`; urls.push(await uploadImage("media", works[i], "trabajo")); }
+            const r = await sb.from("posts").insert({ author_id: ME.user.id, trade_id: state.trades[0] || null, kind: "work", body: $("#caption").value.trim(), media_urls: urls });
+            if (r.error) throw r.error;
+          }
+          localStorage.setItem("sy_fotos_vistas", "1");
+          await refresh(); showStep("verificacion");
+        } catch (ex) { showErr(err, friendlyError(ex)); }
+        finally { go.disabled = false; go.textContent = "Guardar y seguir"; }
+      });
+    }
+
+    // ---------- Paso 5: verificación de identidad ----------
+    function stepVerificacion() {
+      const v = state.verification;
+      if (v && (v.status === "pending" || v.status === "approved")) {
+        stage.innerHTML = `<div class="final"><div class="big">${v.status === "approved" ? "✅" : "⏳"}</div>
+          <h1>${v.status === "approved" ? "Identidad verificada" : "Tu verificación está en revisión"}</h1>
+          <p class="muted">${v.status === "approved" ? "Ya tenés la insignia de verificado y podés postularte a trabajos." : "La revisamos en 24 a 48 h. Te avisamos por WhatsApp y email."}</p>
+          <div class="btns"><a class="btn block" href="perfil.html?id=${esc(ME.user.id)}">Ver mi perfil</a><a class="btn ghost block" href="index.html">Ir al inicio</a></div></div>`;
+        return;
+      }
+      const picked = {};
+      stage.innerHTML = `
+        <div class="step-head"><small>Seguridad</small><h1>Verificá tu identidad</h1>
+          <p>Así los clientes saben que sos quien decís ser. Es obligatorio para postularte a trabajos.</p></div>
+        ${v && v.status === "rejected" ? `<p class="alert warn" style="margin-bottom:12px">No pudimos validar tus fotos anteriores${v.notes ? ": " + esc(v.notes) : ""}. Probá de nuevo.</p>` : ""}
+        <div class="form">
+          <div class="id-grid">
+            <label class="up wide" id="b_front"><span><span class="big">🪪</span>DNI de frente</span><input type="file" accept="image/*" capture="environment" data-k="front" aria-label="Foto del DNI de frente"></label>
+            <label class="up wide" id="b_back"><span><span class="big">🔄</span>DNI de dorso</span><input type="file" accept="image/*" capture="environment" data-k="back" aria-label="Foto del DNI de dorso"></label>
+            <label class="up selfie" id="b_selfie"><span><span class="big">🤳</span>Selfie: tu cara de frente, sin anteojos de sol ni gorra</span><input type="file" accept="image/*" capture="user" data-k="selfie" aria-label="Selfie"></label>
+          </div>
+          <div class="tips">
+            <div>💡 Que se lean bien todos los datos del DNI, sin reflejos.</div>
+            <div>💡 La selfie tiene que ser tuya y actual: la comparamos con la foto del DNI.</div>
+          </div>
+          <div class="shield">🔒 <span>Estas fotos se guardan cifradas y <b>solo las ve el equipo de verificación</b>. Nunca se muestran en tu perfil.</span></div>
+          <p class="alert err" id="err" hidden></p>
+          <button class="btn block" id="go">Enviar para verificar</button>
+          <button class="btn ghost block" id="later">Lo hago después</button>
+        </div>`;
+      $$(".id-grid input").forEach((inp) => inp.addEventListener("change", (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        picked[inp.dataset.k] = f;
+        const box = inp.parentElement, old = $("img", box); if (old) old.remove();
+        box.insertAdjacentHTML("afterbegin", `<img src="${URL.createObjectURL(f)}" alt="">`); box.classList.add("done");
+      }));
+      $("#later").addEventListener("click", async () => { await finishWorker(); showStep("listo"); });
+      $("#go").addEventListener("click", async () => {
+        const err = $("#err"); showErr(err, "");
+        if (!picked.front || !picked.back || !picked.selfie) return showErr(err, "Faltan fotos: necesitamos el DNI de frente, de dorso y la selfie.");
+        const go = $("#go"); go.disabled = true;
+        try {
+          const paths = {};
+          for (const [k, label] of [["front", "DNI frente"], ["back", "DNI dorso"], ["selfie", "selfie"]]) {
+            go.textContent = `Subiendo ${label}…`;
+            paths[k] = await uploadImage("verifications", picked[k], k, { maxSide: 2000, quality: 0.9 });
+          }
+          const r = await sb.from("verifications").insert({ worker_id: ME.user.id, dni_front_path: paths.front, dni_back_path: paths.back, selfie_path: paths.selfie });
+          if (r.error) throw r.error;
+          await finishWorker(); await refresh(); showStep("listo");
+        } catch (ex) { showErr(err, friendlyError(ex)); }
+        finally { go.disabled = false; go.textContent = "Enviar para verificar"; }
+      });
+    }
+    async function finishWorker() {
+      await sb.from("profiles").update({ onboarding_done: true }).eq("id", ME.user.id);
+    }
+
+    // ---------- Final ----------
+    function stepListo() {
+      const w = state.role === "worker";
+      const v = state.verification;
+      const first = esc(((state.profile && state.profile.full_name) || "").split(" ")[0]);
+      stage.innerHTML = `<div class="final"><div class="big">🎉</div><h1>¡Listo${first ? ", " + first : ""}!</h1>
+        <p class="muted">${w ? (v && v.status === "pending"
+          ? "Tu perfil ya está creado y tu identidad está en revisión (24 a 48 h). Mientras tanto podés subir publicaciones de tus trabajos."
+          : "Tu perfil ya está creado. Recordá verificar tu identidad para poder postularte a trabajos.")
+          : "Tu cuenta está lista. Publicá lo que necesitás y recibí presupuestos de profesionales verificados."}</p>
+        <div class="btns">
+          ${w ? `<a class="btn block" href="perfil.html?id=${esc(ME.user.id)}">Ver mi perfil</a>
+                 ${!v || v.status === "rejected" ? '<a class="btn dark block" href="registro.html?paso=verificacion">Verificar mi identidad</a>' : ""}
+                 <a class="btn ghost block" href="index.html?tab=trabajos">Ver trabajos disponibles</a>`
+              : `<a class="btn block" href="index.html?tab=trabajos&nuevo=1">Publicar mi primer pedido</a>
+                 <a class="btn ghost block" href="index.html?tab=publicaciones">Ver trabajos de profesionales</a>`}
+        </div></div>`;
+    }
+
+    function legalModal() {
+      openModal("Términos y privacidad", `<div class="small muted" style="display:grid;gap:10px">
+        <p><b>Versión preliminar.</b> Los términos definitivos se publican antes del lanzamiento.</p>
+        <p>• Solución Ya conecta clientes con profesionales. Los trabajos se contratan y pagan dentro de la app; no está permitido compartir teléfonos ni arreglar por afuera.</p>
+        <p>• Comisión: 5 % la paga el cliente y 5 % el profesional, solo cuando se concreta un trabajo pagado por la app.</p>
+        <p>• Tus datos personales (teléfono, DNI, fecha de nacimiento, fotos de verificación) se usan solo para verificar tu identidad y prevenir fraudes, se guardan protegidos y no se muestran a otros usuarios (Ley 25.326).</p>
+        <p>• Podés pedir que borremos tu cuenta y tus datos cuando quieras.</p></div>`);
+    }
+
+    // ---------- Arranque: retoma donde quedó la persona ----------
+    async function refresh() {
+      await loadMe();
+      if (!ME) return;
+      state.profile = ME.profile;
+      state.role = ME.profile ? ME.profile.role : state.role;
+      const [priv, trades, ver] = await Promise.all([
+        sb.from("private_contacts").select("*").eq("user_id", ME.user.id).maybeSingle(),
+        sb.from("worker_trades").select("trade_id").eq("worker_id", ME.user.id),
+        sb.from("verifications").select("status,notes,created_at").eq("worker_id", ME.user.id).order("created_at", { ascending: false }).limit(1)
+      ]);
+      state.priv = priv.data || {};
+      state.trades = (trades.data || []).map((t) => t.trade_id);
+      state.verification = (ver.data || [])[0] || null;
+    }
+    async function boot() {
+      await refresh();
+      if (!ME) return showStep("tipo");
+      // Datos que se cargaron al crear la cuenta, antes de confirmar el email
+      const pending = JSON.parse(localStorage.getItem(PENDING_KEY) || "null");
+      if (pending && !state.priv.terms_accepted_at) {
+        const r = await sb.from("private_contacts").update(pending).eq("user_id", ME.user.id);
+        if (!r.error) { localStorage.removeItem(PENDING_KEY); state.priv = { ...state.priv, ...pending }; }
+      } else if (pending) localStorage.removeItem(PENDING_KEY);
+
+      const p = state.profile || {}, w = state.role === "worker";
+      const wanted = new URLSearchParams(location.search).get("paso");
+      const datosOk = p.zone && state.priv.dni_number && state.priv.terms_accepted_at && (!w || state.trades.length);
+      if (!datosOk) return showStep("datos");
+      if (wanted === "datos") return showStep("datos");
+      if (w && wanted === "verificacion") return showStep("verificacion");
+      if (w && wanted === "fotos") return showStep("fotos");
+      if (w && !p.onboarding_done) return showStep(localStorage.getItem("sy_fotos_vistas") ? "verificacion" : "fotos");
+      showStep("listo");
+    }
+    sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" && !ME) boot(); });
+    boot().catch((ex) => { console.error(ex); stage.innerHTML = `<p class="alert err">${esc(friendlyError(ex))}</p>`; });
+  </script>
+</body>
+</html>

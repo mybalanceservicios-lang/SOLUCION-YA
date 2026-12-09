@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Ingresar · Solución Ya</title>
+  <meta name="theme-color" content="#FF5A1F" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="common.css" />
+  <style>.wrap { max-width: 440px; padding-top: 36px; } .brand-top { text-align: center; margin-bottom: 18px; } .brand-top .logo { justify-content: center; margin: 0 auto 6px; }</style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="brand-top"><a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true">🔧</span><span>Solución <b>Ya</b></span></a></div>
+    <div class="card pad" id="stage"></div>
+    <p class="center small muted" style="margin-top:14px">¿No tenés cuenta? <a href="registro.html">Creala gratis</a></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="common.js"></script>
+  <script>
+    const stage = $("#stage");
+    const back = new URLSearchParams(location.search).get("volver");
+    const safeBack = back && /^[\w\-]+\.html(\?[\w=&%\-]*)?$/.test(back) ? back : "index.html";
+
+    function loginView() {
+      stage.innerHTML = `<h1 style="margin-bottom:14px">Ingresá</h1>
+        <form class="form" id="f" novalidate>
+          <label class="f">Email <input id="email" type="email" autocomplete="email" required></label>
+          <label class="f">Contraseña <input id="pass" type="password" autocomplete="current-password" required></label>
+          <p class="alert err" id="err" hidden></p>
+          <button class="btn block" id="go">Ingresar</button>
+          <button type="button" class="btn ghost block" id="forgot">Me olvidé la contraseña</button>
+        </form>`;
+      $("#forgot").addEventListener("click", forgotView);
+      $("#f").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = $("#err"); err.hidden = true;
+        const go = $("#go"); go.disabled = true; go.textContent = "Ingresando…";
+        const { error } = await sb.auth.signInWithPassword({ email: $("#email").value.trim(), password: $("#pass").value });
+        go.disabled = false; go.textContent = "Ingresar";
+        if (error) { err.textContent = friendlyError(error); err.hidden = false; return; }
+        await loadMe();
+        location.href = ME && ME.profile && !ME.profile.onboarding_done ? "registro.html" : safeBack;
+      });
+    }
+
+    function forgotView() {
+      stage.innerHTML = `<h1 style="margin-bottom:6px">Recuperar contraseña</h1><p class="muted" style="margin-bottom:14px">Te mandamos un link para crear una nueva.</p>
+        <form class="form" id="f" novalidate>
+          <label class="f">Email <input id="email" type="email" autocomplete="email" required></label>
+          <p class="alert" id="msg" hidden></p>
+          <button class="btn block" id="go">Enviar link</button>
+          <button type="button" class="btn ghost block" id="back">Volver</button>
+        </form>`;
+      $("#back").addEventListener("click", loginView);
+      $("#f").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const { error } = await sb.auth.resetPasswordForEmail($("#email").value.trim(), { redirectTo: location.href.split("?")[0] + "?nueva=1" });
+        const m = $("#msg"); m.hidden = false;
+        m.className = "alert " + (error ? "err" : "ok");
+        m.textContent = error ? friendlyError(error) : "Listo. Si el email está registrado, te llega el link en unos minutos.";
+      });
+    }
+
+    function newPasswordView() {
+      stage.innerHTML = `<h1 style="margin-bottom:14px">Nueva contraseña</h1>
+        <form class="form" id="f" novalidate>
+          <label class="f">Contraseña nueva <input id="pass" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"></label>
+          <p class="alert err" id="err" hidden></p>
+          <button class="btn block">Guardar</button>
+        </form>`;
+      $("#f").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const p = $("#pass").value, err = $("#err");
+        if (p.length < 8) { err.textContent = "Mínimo 8 caracteres."; err.hidden = false; return; }
+        const { error } = await sb.auth.updateUser({ password: p });
+        if (error) { err.textContent = friendlyError(error); err.hidden = false; return; }
+        toast("Contraseña actualizada"); setTimeout(() => (location.href = "index.html"), 900);
+      });
+    }
+
+    sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") newPasswordView(); });
+    new URLSearchParams(location.search).get("nueva") ? newPasswordView() : loginView();
+  </script>
+</body>
+</html>

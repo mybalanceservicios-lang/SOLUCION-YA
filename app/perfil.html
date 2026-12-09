@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Perfil · Solución Ya</title>
+  <meta name="theme-color" content="#FF5A1F" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    .cover { height: 120px; border-radius: var(--radius) var(--radius) 0 0; background: linear-gradient(120deg, var(--brand), #FFB13B); background-size: cover; background-position: center; }
+    .pbody { padding: 0 18px 18px; }
+    .ptop { display: flex; align-items: flex-end; gap: 12px; margin-top: -44px; }
+    .ptop .av { width: 96px; height: 96px; font-size: 34px; border: 4px solid var(--card); }
+    .pbtns { margin-left: auto; display: flex; gap: 8px; padding-bottom: 6px; }
+    .pname { font-size: 24px; font-weight: 800; margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; letter-spacing: -.01em; }
+    .pmeta { color: var(--ink-2); margin-top: 2px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; }
+    .stats div { padding: 10px 4px; }
+    .stats div + div { border-left: 1px solid var(--line); }
+    .stats b { display: block; font-size: 18px; }
+    .stats span { font-size: 12.5px; color: var(--ink-2); }
+    .bio { margin-top: 14px; white-space: pre-wrap; word-break: break-word; }
+    .cta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .ptabs { display: flex; gap: 4px; margin: 16px 0 12px; border-bottom: 1px solid var(--line); }
+    .ptab { border: 0; background: none; padding: 10px 14px; font-weight: 700; color: var(--ink-2); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+    .ptab[aria-selected="true"] { color: var(--ink); border-color: var(--brand); }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .grid3 button { position: relative; border: 0; padding: 0; aspect-ratio: 1; background: #E9E4DC; cursor: pointer; overflow: hidden; border-radius: 6px; }
+    .grid3 img { width: 100%; height: 100%; object-fit: cover; }
+    .grid3 .txt { display: grid; place-items: center; padding: 8px; font-size: 12.5px; color: var(--ink-2); text-align: center; height: 100%; }
+    .grid3 .multi { position: absolute; top: 6px; right: 6px; font-size: 14px; }
+    .review { padding: 14px 16px; }
+    .review + .review { border-top: 1px solid var(--line); }
+    .stars { color: #F5A623; letter-spacing: 1px; }
+    .info { display: grid; gap: 10px; padding: 16px; }
+    .info div { display: flex; gap: 10px; }
+    .own-box { display: flex; gap: 12px; align-items: center; padding: 14px 16px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <main class="wrap" id="main"><div class="skeleton" style="height:260px"></div></main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="common.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const id = params.get("id");
+    const main = $("#main");
+    let P = null, posts = [], following = false;
+
+    async function boot() {
+      await loadMe().catch(() => null);
+      renderTopbar();
+      if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return notFound();
+      const { data: p } = await sb.from("profiles").select("*").eq("id", id).maybeSingle();
+      if (!p) return notFound();
+      P = p;
+      document.title = `${p.full_name || "Perfil"} · Solución Ya`;
+      const [tr, ps, fol, mine] = await Promise.all([
+        sb.from("worker_trades").select("trade_id").eq("worker_id", id),
+        sb.from("posts").select("id,body,media_urls,created_at,trade_id").eq("author_id", id).order("created_at", { ascending: false }).limit(60),
+        sb.from("follows").select("follower_id", { count: "exact", head: true }).eq("followed_id", id),
+        ME ? sb.from("follows").select("followed_id").eq("follower_id", ME.user.id).eq("followed_id", id) : Promise.resolve({ data: [] })
+      ]);
+      P.trades = (tr.data || []).map((t) => tradeById(t.trade_id)).filter(Boolean);
+      posts = ps.data || [];
+      P.followers = fol.count || 0;
+      following = !!(mine.data && mine.data.length);
+      render();
+      if (location.hash === "#publicaciones") showTab("pubs");
+      if (params.get("contactar")) contactModal();
+    }
+
+    function notFound() {
+      main.innerHTML = `<div class="card empty"><div>🔍</div><b>No encontramos este perfil.</b><p class="small"><a href="index.html">Volver al inicio</a></p></div>`;
+    }
+
+    function render() {
+      const own = ME && ME.user.id === P.id;
+      const worker = P.role === "worker";
+      const ver = P.verification_status === "approved" ? '<span class="badge ver">✓ Identidad verificada</span>'
+        : own && P.verification_status === "pending" ? '<span class="badge pend">⏳ Verificación en revisión</span>' : "";
+      const rating = P.rating_count ? `${Number(P.rating_avg).toFixed(1).replace(".", ",")} ★` : "—";
+      main.innerHTML = `
+        <section class="card">
+          <div class="cover" ${P.cover_url ? `style="background-image:url('${esc(P.cover_url)}')"` : ""}></div>
+          <div class="pbody">
+            <div class="ptop">${avatarHtml(P, 56).replace("av-56", "")}
+              <div class="pbtns">${own ? '<a class="btn ghost sm" href="registro.html?paso=datos">✏️ Editar</a>' : ""}
+                <button class="btn ghost sm" id="share" aria-label="Compartir perfil">↗️</button></div></div>
+            <div class="pname">${esc(P.full_name || "Usuario")} ${ver}</div>
+            <div class="pmeta">${worker && P.trades.length ? P.trades.map((t) => esc(t.emoji + " " + t.name)).join(" · ") + "<br>" : ""}📍 ${esc(shortZone(P.zone) || "Sin zona")}${worker && P.service_radius_km ? ` · hasta ${P.service_radius_km} km` : ""}</div>
+            <div class="stats">
+              <div><b>${rating}</b><span>${P.rating_count ? P.rating_count + " reseñas" : "Sin reseñas"}</span></div>
+              <div><b>${worker ? P.jobs_completed : posts.length}</b><span>${worker ? "trabajos" : "publicaciones"}</span></div>
+              <div><b id="folCount">${P.followers}</b><span>seguidores</span></div>
+            </div>
+            ${P.bio ? `<p class="bio">${esc(P.bio)}</p>` : ""}
+            ${!own && worker ? `<div class="cta">
+              <button class="btn ${following ? "ghost" : "dark"}" id="follow">${following ? "Siguiendo" : "Seguir"}</button>
+              <button class="btn" id="contact">💬 Pedir presupuesto</button></div>` : ""}
+          </div>
+        </section>
+        ${own ? ownBox() : ""}
+        <div class="ptabs" role="tablist">
+          <button class="ptab" role="tab" data-t="pubs" aria-selected="true">📸 Publicaciones</button>
+          <button class="ptab" role="tab" data-t="revs" aria-selected="false">⭐ Reseñas</button>
+          <button class="ptab" role="tab" data-t="info" aria-selected="false">ℹ️ Info</button>
+        </div>
+        <section id="tabBody"></section>`;
+      $$(".ptab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.t)));
+      $("#share").addEventListener("click", share);
+      const f = $("#follow"); if (f) f.addEventListener("click", toggleFollow);
+      const c = $("#contact"); if (c) c.addEventListener("click", contactModal);
+      showTab("pubs");
+    }
+
+    function ownBox() {
+      if (P.role !== "worker") return `<div class="card own-box"><span style="font-size:26px">📣</span><div class="small"><b>¿Necesitás a alguien?</b><br><span class="muted">Publicá tu pedido y recibí presupuestos.</span></div><a class="btn sm" style="margin-left:auto" href="index.html?tab=trabajos&nuevo=1">Publicar</a></div>`;
+      if (P.verification_status !== "approved") return `<div class="card own-box"><span style="font-size:26px">🪪</span><div class="small"><b>${P.verification_status === "pending" ? "Tu identidad está en revisión" : "Verificá tu identidad"}</b><br><span class="muted">${P.verification_status === "pending" ? "Te avisamos en 24 a 48 h." : "Sin verificación no podés postularte a trabajos."}</span></div>${P.verification_status === "pending" ? "" : '<a class="btn sm" style="margin-left:auto" href="registro.html?paso=verificacion">Verificar</a>'}</div>`;
+      return "";
+    }
+
+    function showTab(t) {
+      $$(".ptab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.t === t)));
+      const box = $("#tabBody");
+      const own = ME && ME.user.id === P.id;
+      if (t === "pubs") {
+        if (!posts.length) {
+          box.innerHTML = `<div class="card empty"><div>📸</div><b>${own ? "Todavía no publicaste trabajos" : "Todavía no hay publicaciones"}</b>${own && P.role === "worker" ? '<p class="small" style="margin-top:8px"><a class="btn sm" href="index.html?tab=publicaciones">Publicar un trabajo</a></p>' : ""}</div>`;
+          return;
+        }
+        box.innerHTML = `<div class="grid3">${posts.map((p, i) => {
+          const img = (p.media_urls || []).find((u) => /^https:\/\//.test(u));
+          return `<button data-i="${i}" aria-label="Ver publicación">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<div class="txt">${esc((p.body || "").slice(0, 90))}</div>`}${(p.media_urls || []).length > 1 ? '<span class="multi">🗂️</span>' : ""}</button>`;
+        }).join("")}</div>`;
+        $$(".grid3 button", box).forEach((b) => b.addEventListener("click", () => postModal(posts[b.dataset.i])));
+      } else if (t === "revs") {
+        box.innerHTML = '<div class="skeleton"></div>';
+        sb.from("reviews").select("id,punctuality,cleanliness,price,quality,comment,reply,created_at,reviewer:profiles!reviews_reviewer_id_fkey(id,full_name,avatar_url)")
+          .eq("reviewee_id", P.id).order("created_at", { ascending: false }).limit(50).then(({ data, error }) => {
+            if (error || !data || !data.length) { box.innerHTML = `<div class="card empty"><div>⭐</div><b>Todavía no tiene reseñas.</b><p class="small">Solo pueden opinar quienes contrataron y pagaron por la app.</p></div>`; return; }
+            box.innerHTML = `<div class="card">${data.map((r) => {
+              const avg = (r.punctuality + r.cleanliness + r.price + r.quality) / 4;
+              return `<div class="review"><div style="display:flex;gap:10px;align-items:center">${avatarHtml(r.reviewer, 38)}<div><b>${esc((r.reviewer && r.reviewer.full_name) || "Cliente")}</b><div class="small"><span class="stars">${"★".repeat(Math.round(avg))}${"☆".repeat(5 - Math.round(avg))}</span> <span class="muted">${timeAgo(r.created_at)}</span></div></div></div>
+                <div class="small muted" style="margin-top:6px">Puntualidad ${r.punctuality} · Limpieza ${r.cleanliness} · Precio ${r.price} · Calidad ${r.quality}</div>
+                ${r.comment ? `<p style="margin-top:6px">${esc(r.comment)}</p>` : ""}
+                ${r.reply ? `<p class="small" style="margin-top:8px;padding-left:10px;border-left:3px solid var(--line)"><b>Respuesta:</b> ${esc(r.reply)}</p>` : ""}</div>`;
+            }).join("")}</div>`;
+          });
+      } else {
+        const since = new Date(P.created_at).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+        box.innerHTML = `<div class="card info">
+          <div>📅 <span>En Solución Ya desde ${esc(since)}</span></div>
+          ${P.role === "worker" ? `<div>🧰 <span>${P.years_experience != null ? P.years_experience + " años de experiencia" : "Experiencia sin cargar"}</span></div>
+          <div>✅ <span>${P.jobs_completed} trabajos completados por la app</span></div>
+          <div>🪪 <span>${P.verification_status === "approved" ? "DNI y selfie verificados" : "Identidad todavía sin verificar"}</span></div>` : ""}
+          <div>🔒 <span>Para tu seguridad, los datos de contacto no se muestran. Todo se habla y se paga por la app.</span></div></div>`;
+      }
+    }
+
+    function postModal(p) {
+      const t = tradeById(p.trade_id);
+      const imgs = (p.media_urls || []).filter((u) => /^https:\/\//.test(u));
+      openModal(t ? t.emoji + " " + t.name : "Publicación", `
+        ${imgs.length ? `<div style="display:grid;gap:6px;margin-bottom:12px">${imgs.map((u) => `<img src="${esc(u)}" alt="" style="width:100%;border-radius:12px">`).join("")}</div>` : ""}
+        ${p.body ? `<p style="white-space:pre-wrap">${esc(p.body)}</p>` : ""}
+        <p class="small muted" style="margin-top:8px">${timeAgo(p.created_at)}</p>`);
+    }
+
+    async function toggleFollow() {
+      if (!ME) return (location.href = "registro.html");
+      const r = following ? await sb.from("follows").delete().eq("follower_id", ME.user.id).eq("followed_id", P.id)
+                          : await sb.from("follows").insert({ follower_id: ME.user.id, followed_id: P.id });
+      if (r.error) return toast(friendlyError(r.error));
+      following = !following; P.followers += following ? 1 : -1;
+      const b = $("#follow"); b.textContent = following ? "Siguiendo" : "Seguir"; b.className = `btn ${following ? "ghost" : "dark"}`;
+      $("#folCount").textContent = P.followers;
+    }
+
+    function contactModal() {
+      if (!P || P.role !== "worker" || (ME && ME.user.id === P.id)) return;
+      if (!ME) return (location.href = "registro.html");
+      if (!ME.profile.onboarding_done) return (location.href = "registro.html");
+      const first = esc((P.full_name || "").split(" ")[0]);
+      const m = openModal(`Pedir presupuesto a ${first}`, `
+        <form class="form" id="cf" novalidate>
+          <label class="f">Oficio <select id="ct">${(P.trades.length ? P.trades : TRADES).map((t) => `<option value="${t.id}">${t.emoji} ${esc(t.name)}</option>`).join("")}</select></label>
+          <label class="f">¿Qué necesitás? <input id="ctitle" maxlength="90" placeholder="Ej: Service de aire y carga de gas"></label>
+          <label class="f">Detalles <textarea id="cdesc" maxlength="1200" placeholder="Contá qué pasa, medidas, marca, cuándo lo necesitás…"></textarea></label>
+          <label class="f">Zona <select id="czone">${zoneOptions(ME.profile.zone)}</select></label>
+          <p class="alert info small">🔒 ${first} te responde con un presupuesto por la app. Por seguridad no se comparten teléfonos: se reserva y se paga por acá.</p>
+          <p class="alert err" id="cerr" hidden></p>
+          <button class="btn block" id="cgo">Enviar pedido</button>
+        </form>`);
+      $("#cf", m.el).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const err = $("#cerr", m.el), title = $("#ctitle", m.el).value.trim(), zone = $("#czone", m.el).value;
+        if (title.length < 5) { err.textContent = "Contá en pocas palabras qué necesitás."; err.hidden = false; return; }
+        if (!zone) { err.textContent = "Elegí la zona."; err.hidden = false; return; }
+        const go = $("#cgo", m.el); go.disabled = true; go.textContent = "Enviando…";
+        const { error } = await sb.from("jobs").insert({ client_id: ME.user.id, target_worker_id: P.id, trade_id: $("#ct", m.el).value, title, description: $("#cdesc", m.el).value.trim(), zone });
+        if (error) { err.textContent = friendlyError(error); err.hidden = false; go.disabled = false; go.textContent = "Enviar pedido"; return; }
+        m.close(); toast(`¡Listo! Le avisamos a ${P.full_name.split(" ")[0]}.`);
+      });
+    }
+
+    async function share() {
+      const url = location.origin + location.pathname + "?id=" + P.id;
+      try {
+        if (navigator.share) await navigator.share({ title: P.full_name + " en Solución Ya", url });
+        else { await navigator.clipboard.writeText(url); toast("Link copiado"); }
+      } catch (_) { /* cancelado */ }
+    }
+
+    boot().catch((ex) => { console.error(ex); main.innerHTML = `<p class="alert err">${esc(friendlyError(ex))}</p>`; });
+  </script>
+</body>
+</html>

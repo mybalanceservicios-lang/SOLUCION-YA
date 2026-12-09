@@ -12,7 +12,9 @@ Red social y marketplace de oficios (aire acondicionado, electricistas, piletero
 | Plan de producto | ✅ |
 | Esquema de base de datos + seguridad (RLS) | ✅ cargado en Supabase (región São Paulo) |
 | Landing de registro de trabajadores | ✅ `landing/index.html` (conectada a Supabase) |
-| App (Expo: Android, iOS y web) | ⏳ |
+| App web (`app/`): feed, perfiles, registro con verificación | ✅ primera versión |
+| Chat en tiempo real y reservas con pago | ⏳ |
+| App para Google Play y App Store | ⏳ |
 
 ## Base de datos
 
@@ -28,3 +30,20 @@ Red social y marketplace de oficios (aire acondicionado, electricistas, piletero
 - **Para medir de dónde viene cada registro**, agregá `?src=` al link. Ejemplo: `?src=ferreteria-olivos` en el QR de una ferretería. Los registros que llegan por la invitación por WhatsApp quedan con `src=referido`.
 - **Para ver los registros:** en Supabase, Table Editor → `worker_waitlist`.
 - **Para publicarla:** en Netlify, "Import from Git" con este repo. `netlify.toml` ya indica la carpeta.
+
+## App web (`app/`)
+
+| Página | Qué hace |
+|---|---|
+| `index.html` | Feed principal con pestañas **Trabajos** (pedidos de clientes; los profesionales verificados se postulan con presupuesto) y **Publicaciones** (trabajos hechos por profesionales: me gusta, seguir, ver perfil, pedir presupuesto). Arriba a la derecha: chat y menú de perfil |
+| `registro.html` | Inscripción paso a paso. **Profesional:** cuenta → oficios y zona → foto y trabajos → DNI + selfie. **Cliente:** cuenta → zona y DNI. Si la persona lo deja por la mitad, retoma donde quedó |
+| `ingresar.html` | Ingreso y recuperación de contraseña |
+| `perfil.html?id=` | Perfil con publicaciones, reseñas e información; seguir y pedir presupuesto |
+| `mensajes.html` | Postulaciones enviadas y recibidas (el chat en tiempo real viene después) |
+
+**Seguridad:**
+- Teléfono, DNI y fecha de nacimiento son privados.
+- Un DNI corresponde a una sola cuenta, y hay que ser mayor de 18.
+- Las fotos de verificación van a un bucket privado.
+- Solo los profesionales verificados pueden postularse.
+- El chat oculta los datos de contacto.
