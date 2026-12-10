@@ -1,6 +1,10 @@
 // ---------- Íconos (Lucide, licencia ISC) ----------
 // Se usan con <i data-ic="nombre"></i>: se reemplazan solos por el SVG.
 const ICONS = {
+"arrow-left": "<path d=\"m12 19-7-7 7-7\" /> <path d=\"M19 12H5\" />",
+"ellipsis-vertical": "<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"12\" cy=\"5\" r=\"1\" /> <circle cx=\"12\" cy=\"19\" r=\"1\" />",
+"paperclip": "<path d=\"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551\" />",
+"copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />",
 "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\" /> <path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\" />",
 "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" />",
 "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />",
@@ -375,15 +379,44 @@ const Install = (() => {
 // ---------- Avisos no leídos (punto en el ícono de mensajes) ----------
 async function refreshUnread() {
   if (!ME) return;
-  const { count } = await sb.from("notifications").select("id", { count: "exact", head: true })
-    .eq("user_id", ME.user.id).is("read_at", null);
+  const [n, c] = await Promise.all([
+    sb.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", ME.user.id).is("read_at", null),
+    sb.rpc("unread_messages")
+  ]);
+  const count = (n.count || 0) + (Number(c.data) || 0);
   const btn = document.getElementById("msgBtn");
   if (!btn) return;
   const dot = btn.querySelector(".dot");
   if (count && !dot) btn.insertAdjacentHTML("beforeend", '<span class="dot" aria-hidden="true"></span>');
   if (!count && dot) dot.remove();
-  btn.setAttribute("aria-label", count ? `Mensajes (${count} avisos nuevos)` : "Mensajes");
+  btn.setAttribute("aria-label", count ? `Mensajes (${count} sin leer)` : "Mensajes");
 }
+
+// ---------- Reseñas: "Trabajo hecho para" ----------
+const REVIEW_SELECT = "id,punctuality,cleanliness,price,quality,comment,reply,created_at,reviewer:profiles!reviews_reviewer_id_fkey(full_name,avatar_url)";
+function reviewAvg(r) { return (Number(r.punctuality) + Number(r.cleanliness) + Number(r.price) + Number(r.quality)) / 4; }
+function starRow(n) { const k = Math.round(n); return `<span class="stars" aria-label="${String(n).replace(".", ",")} de 5">${"★".repeat(k)}${"☆".repeat(5 - k)}</span>`; }
+function doneForHtml(p) {
+  if (!p || !p.done_for) return "";
+  const r = p.review, avg = r ? reviewAvg(r) : null;
+  return `<button type="button" class="donefor-line" ${r ? `data-review='${esc(JSON.stringify(r))}'` : "disabled"}>
+    <i data-ic=circle-check></i> Trabajo hecho para: <b>${esc(p.done_for)}</b>
+    ${r ? `${starRow(avg)} <span class="num">${avg.toFixed(1).replace(".", ",")}</span>` : '<span class="muted small">· esperando reseña</span>'}</button>`;
+}
+function reviewDetailModal(r) {
+  const avg = reviewAvg(r), rows = [["Puntualidad", r.punctuality], ["Prolijidad y limpieza", r.cleanliness], ["Precio justo", r.price], ["Calidad del trabajo", r.quality]];
+  openModal("Reseña", `
+    <div style="display:flex;gap:10px;align-items:center">${r.reviewer ? avatarHtml(r.reviewer, 40) : ""}
+      <div><b>${esc((r.reviewer && r.reviewer.full_name) || "Cliente")}</b><div class="small muted">${r.created_at ? esc(timeAgo(r.created_at)) : ""}</div></div>
+      <div style="margin-left:auto;text-align:right">${starRow(avg)}<div class="num" style="font-weight:700">${avg.toFixed(1).replace(".", ",")}</div></div></div>
+    <div style="margin-top:12px">${rows.map(([l, v]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${l}</span>${starRow(Number(v))}</div>`).join("")}</div>
+    ${r.comment ? `<p style="margin-top:12px">“${esc(r.comment)}”</p>` : ""}
+    ${r.reply ? `<p class="small" style="margin-top:8px;background:var(--field);padding:10px;border-radius:12px"><b>Respuesta del profesional:</b> ${esc(r.reply)}</p>` : ""}`);
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-review]");
+  if (b) { try { reviewDetailModal(JSON.parse(b.dataset.review)); } catch (_) {} }
+});
 
 // ---------- Modal simple ----------
 function openModal(title, bodyHtml) {

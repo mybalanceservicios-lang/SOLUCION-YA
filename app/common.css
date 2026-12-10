@@ -238,3 +238,11 @@ button.b { border: 0; font: inherit; font-size: 12px; font-weight: 700; cursor: 
 
 /* Números de precios */
 .num, input.num { font-family: "Space Grotesk", "Outfit", system-ui, sans-serif; font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.01em; }
+
+/* Trabajo hecho para */
+.stars { color: #F5A524; letter-spacing: 1px; }
+.donefor-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 10px 0 0; margin-top: 10px; font: inherit; font-size: 14px; color: var(--ink); text-align: left; cursor: pointer; }
+.donefor-line .i { color: var(--ok); }
+.donefor-line[disabled] { cursor: default; }
+.favbtn.on { color: #E11D48; } .favbtn.on .i { fill: currentColor; }
+.badge.err { background: #FDECEC; color: var(--danger); }

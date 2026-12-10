@@ -34,6 +34,15 @@
     .aviso .txt span { color: var(--ink-2); font-size: 14px; }
     .aviso .when { font-size: 12px; color: var(--ink-3, #8A96A3); white-space: nowrap; }
     .aviso.new .when::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); margin-right: 6px; }
+    .conv { text-decoration: none; color: inherit; }
+    .conv .right { min-width: 54px; }
+    .conv .txt span.badge { display: inline-block; font-size: 11.5px; padding: 1px 7px; }
+    .conv .unread { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; font-size: 12px; margin-top: 4px; }
+    .conv.has-unread .txt b, .conv.has-unread .last { color: var(--ink); font-weight: 700; }
+    .tabs2 { display: flex; gap: 6px; margin: 6px 0 4px; }
+    .favs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+    .fav { flex: none; width: 150px; padding: 12px; text-align: center; display: grid; gap: 6px; justify-items: center; }
+    .fav b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   </style>
 </head>
 <body>
@@ -44,14 +53,18 @@
       <h2 class="sec-title">Avisos</h2>
       <div class="card" id="avList"></div>
     </section>
-    <h2 class="sec-title">Postulaciones</h2>
+    <section id="favSec" hidden>
+      <h2 class="sec-title"><i data-ic=heart></i> Tus favoritos</h2>
+      <div class="favs" id="favs"></div>
+    </section>
+    <h2 class="sec-title">Conversaciones</h2>
     <div id="list"><div class="skeleton"></div></div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="common.js"></script>
   <script>
-    const AV_ICON = { booking_paid: "calendar", direct_job: "bell", new_application: "message-circle" };
+    const AV_ICON = { booking_paid: "calendar", review_request: "star", job_done: "circle-check", withdrawal: "wallet", system: "info", direct_job: "bell", new_application: "message-circle" };
     async function loadAvisos() {
       const { data } = await sb.from("notifications").select("id,kind,title,body,link,created_at,read_at")
         .eq("user_id", ME.user.id).order("created_at", { ascending: false }).limit(30);
@@ -67,35 +80,53 @@
         refreshUnread();
       }
     }
-    const STATUS = { pending: ["Esperando respuesta", "pend"], accepted: ["Aceptada", "ver"], rejected: ["No elegida", "gray"], withdrawn: ["Retirada", "gray"] };
-    (async () => {
-      await loadMe().catch(() => null);
-      renderTopbar();
-      if (!(await requireLogin())) return;
-      loadAvisos();
+    const LAST = { media: "📷 Foto o video", booking: "Reserva", job_done: "Trabajo terminado", diag_done: "Diagnóstico de la visita", review: "Reseña", job_request: "Pedido nuevo" };
+    const BSTATE = { pending_payment: ["Falta pagar", "pend"], paid: ["Reservado", "ver"], done_by_worker: ["Para calificar", "pend"], released: ["Terminado", "gray"], disputed: ["Reclamo", "err"], no_show_reported: ["Reclamo", "err"] };
+
+    async function loadFavs() {
+      const { data } = await sb.from("favorites").select("worker:profiles!favorites_worker_id_fkey(id,full_name,avatar_url,verification_status,rating_avg,rating_count)")
+        .eq("user_id", ME.user.id).order("created_at", { ascending: false });
+      const favs = (data || []).map((r) => r.worker).filter(Boolean);
+      if (!favs.length) return;
+      $("#favSec").hidden = false;
+      $("#favs").innerHTML = favs.map((w) => `<div class="card fav">
+        <a href="perfil.html?id=${esc(w.id)}" style="display:grid;justify-items:center;gap:6px;text-decoration:none;color:inherit">${avatarHtml(w, 56)}<b>${esc(w.full_name || "Profesional")}</b></a>
+        <span class="small muted">${w.rating_count ? `★ ${Number(w.rating_avg).toFixed(1).replace(".", ",")} (${w.rating_count})` : "Sin reseñas"}</span>
+        <a class="btn sm" href="perfil.html?id=${esc(w.id)}&contactar=1"><i data-ic=repeat></i> Volver a contratar</a></div>`).join("");
+    }
+
+    async function loadConvs() {
       const box = $("#list");
       const worker = ME.profile && ME.profile.role === "worker";
-      const sel = "id,initial_quote,quote_type,quote_max,visit_credited,status,created_at,message,job:jobs(id,title,trade_id,client:profiles!jobs_client_id_fkey(full_name,avatar_url)),worker:profiles!applications_worker_id_fkey(id,full_name,avatar_url)";
-      let q = sb.from("applications").select(sel).order("created_at", { ascending: false }).limit(100);
-      if (worker) q = q.eq("worker_id", ME.user.id);
-      const { data, error } = await q;
+      const { data, error } = await sb.rpc("my_conversations");
       if (error) { box.innerHTML = `<p class="alert err">${esc(friendlyError(error))}</p>`; return; }
-      // Los clientes ven las postulaciones a sus pedidos (la base solo les devuelve esas)
-      const rows = (data || []).filter((a) => worker || (a.worker && a.worker.id !== ME.user.id));
+      const rows = data || [];
       if (!rows.length) {
         box.innerHTML = `<div class="card empty"><div><i data-ic=message-circle></i></div><b>Todavía no tenés conversaciones.</b>
           <p class="small">${worker ? "Cuando te postules a un trabajo, la charla con el cliente aparece acá." : "Cuando un profesional se postule a tu pedido, aparece acá."}</p>
           <p style="margin-top:12px"><a class="btn sm" href="index.html?tab=trabajos${worker ? "" : "&nuevo=1"}">${worker ? "Ver trabajos" : "Publicar un pedido"}</a></p></div>`;
         return;
       }
-      box.innerHTML = `<div class="card">${rows.map((a) => {
-        const other = worker ? (a.job && a.job.client) : a.worker;
-        const st = STATUS[a.status] || ["", "gray"];
-        return `<div class="conv">${avatarHtml(other, 42)}
-          <div class="txt"><b>${esc((other && other.full_name) || "Usuario")}</b><span>${esc((a.job && a.job.title) || "")}</span><span>${esc(a.message || "")}</span></div>
-          <div class="right"><span class="muted">${quoteLabel(a)}</span><br><b class="num">${quoteText(a)}</b><br><span class="badge ${st[1]}">${st[0]}</span><br><span class="muted">${timeAgo(a.created_at)}</span></div></div>`;
-      }).join("")}</div>
-      <p class="small muted center" style="margin-top:12px"><i data-ic=message-circle></i> El chat en tiempo real se suma en el próximo paso.</p>`;
+      box.innerHTML = `<div class="card">${rows.map((c) => {
+        const other = { full_name: c.other_name, avatar_url: c.other_avatar, verification_status: c.other_verified ? "approved" : null };
+        const st = c.booking_status ? BSTATE[c.booking_status] : (c.app_status === "rejected" || c.app_status === "withdrawn" ? ["Cerrada", "gray"] : null);
+        const last = c.last_kind ? (c.last_kind === "text" ? c.last_body : c.last_kind === "system" ? c.last_body : LAST[c.last_kind] || "") : `${quoteLabel(c)}: ${quoteText(c)}`;
+        const t = tradeById(c.trade_id);
+        return `<a class="conv${c.unread ? " has-unread" : ""}" href="chat.html?a=${esc(c.application_id)}">${avatarHtml(other, 46)}
+          <div class="txt"><b>${esc(c.other_name || "Usuario")}</b><span>${t ? `<i data-ic=${t.icon}></i> ` : ""}${esc(c.job_title || "")}${c.needs_diagnosis ? ' · <span class="badge diag">Diagnóstico</span>' : ""}</span>
+            <span class="last">${c.last_mine ? "Vos: " : ""}${esc(last || "")}</span></div>
+          <div class="right"><span class="muted">${timeAgo(c.last_at)}</span>${c.unread ? `<br><span class="unread">${c.unread}</span>` : ""}${st ? `<br><span class="badge ${st[1]}" style="margin-top:4px">${st[0]}</span>` : ""}</div></a>`;
+      }).join("")}</div>`;
+    }
+
+    (async () => {
+      await loadMe().catch(() => null);
+      renderTopbar();
+      if (!(await requireLogin())) return;
+      loadAvisos();
+      if (!(ME.profile && ME.profile.role === "worker")) loadFavs();
+      await loadConvs();
+      sb.channel("conv-list").on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, () => { loadConvs(); refreshUnread(); }).subscribe();
     })();
   </script>
 </body>

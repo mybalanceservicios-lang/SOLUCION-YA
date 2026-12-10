@@ -124,11 +124,14 @@ Sirve para inundaciones, cortes de luz, la heladera que no enfría o el aire que
 
 ---
 
-### Chat (próximo a construir): lo pedido hasta ahora
+### Chat (hecho el 10/12)
 - Texto, **fotos y videos**. Teléfonos, alias, CBU y redes ocultos hasta reservar.
 - **Pedidos de diagnóstico:** antes de reservar el arreglo, la app pregunta "¿Pudieron obtener un diagnóstico concreto?". Si es **Sí**, se carga el **precio pactado** y pasa a la reserva del arreglo. Si es **No**, se cierra la visita.
 - **"Solicitar un nuevo trabajo"** desde el chat con un profesional que ya te hizo un trabajo: le llega por privado (pedido directo), para volver a contratarlo por la app.
 - **Favoritos:** guardar profesionales para volver a contratarlos.
+- **Cómo quedó:** cada postulación tiene su chat (`chat.html?a=…`), en tiempo real. Arriba hay un panel que dice qué sigue: reservar, pagar la reserva (alias + "Ya transferí"), "Tuve un problema", "No vino", cancelar, "Completar trabajo" (el profesional sube fotos y se publica en su perfil como "Trabajo hecho para: María G."), calificar con 4 puntajes (libera el pago) y "Volver a contratar". En el chat aparecen tarjetas de reserva, diagnóstico, trabajo terminado, reseña y pedido nuevo. Las fotos y videos del chat son privados (solo las ven los dos).
+- En el feed y en el perfil, cada trabajo hecho por la app muestra "Trabajo hecho para: X ★"; tocándolo se ve la reseña completa.
+- En el panel de admin: aviso "el cliente dice que transfirió" en las reservas por cobrar, y los datos de cobro (alias, titular, CBU) se editan desde ahí.
 
 ## 7. Cómo evitar que arreglen por afuera
 
@@ -393,7 +396,7 @@ Mercado Pago queda para el final (y puede que no se haga). Mientras tanto, **la 
 - **Niveles** Nuevo → Confiable (5 trabajos, 3 reseñas, 4,3) → Destacado (25, 10, 4,6) → Top (75, 30, 4,8). *(hecho; falta usarlos para ordenar el feed y las búsquedas)*
 - **Las reseñas viejas pesan menos:** una de hace un año pesa la mitad; sumar trabajos de los últimos 60 días también suma. *(puntaje hecho, falta ordenar con él)*
 - **Comisión 5 % cuando el cliente repite** con el mismo profesional (7 % la primera vez, 0 % fundadores). *(hecho)*
-- **Botón "Volver a contratar"** en el historial del cliente: arma el pedido directo al mismo profesional con un toque. *(va con el chat)*
+- **Botón "Volver a contratar"** en el historial del cliente: arma el pedido directo al mismo profesional con un toque. *(hecho: en el chat y en los favoritos de Mensajes)*
 
 ## 19. Mantenimiento recurrente (planes fijos)
 

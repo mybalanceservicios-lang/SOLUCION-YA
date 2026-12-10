@@ -104,7 +104,7 @@
     }
 
     // ---------------------------------------------------------------- Reservas
-    const BOOKING_SEL = "id,kind,status,amount,deposit_amount,worker_fee,worker_advance,balance_in_person,scheduled_for,paid_at,worker_notified_at,refund_amount,refund_status,worker_compensation,cancelled_by,dispute_reason,auto_release_at,created_at,client_id,worker_id,fee_waived,is_repeat," +
+    const BOOKING_SEL = "id,kind,status,client_reported_paid_at,diag_outcome,application_id,amount,deposit_amount,worker_fee,worker_advance,balance_in_person,scheduled_for,paid_at,worker_notified_at,refund_amount,refund_status,worker_compensation,cancelled_by,dispute_reason,auto_release_at,created_at,client_id,worker_id,fee_waived,is_repeat," +
       "job:jobs(title,trade_id,zone),client:profiles!bookings_client_id_fkey(full_name,zone),worker:profiles!bookings_worker_id_fkey(full_name,zone)";
 
     function bookingLines(b, ph) {
@@ -141,7 +141,8 @@
       const row = (b, acts) => `<div class="row" data-id="${b.id}"><div class="txt">${bookingLines(b, ph)}</div><div class="acts">${acts}</div></div>`;
 
       const toNotify = bs.filter((b) => b.status === "paid" && !b.worker_notified_at);
-      const toCollect = bs.filter((b) => b.status === "pending_payment");
+      const toCollect = bs.filter((b) => b.status === "pending_payment")
+        .sort((x, y) => (y.client_reported_paid_at ? 1 : 0) - (x.client_reported_paid_at ? 1 : 0));
       const problems = bs.filter((b) => b.status === "disputed" || b.status === "no_show_reported");
       const refunds = bs.filter((b) => b.refund_status === "pending");
       const active = bs.filter((b) => (b.status === "paid" && b.worker_notified_at) || b.status === "done_by_worker");
@@ -151,7 +152,8 @@
         section("<i data-ic=bell></i> Avisar al profesional", "reservas pagadas", toNotify.map((b) => row(b,
           `${waToWorker(b, ph)}<button class="btn sm ghost" data-notified="${b.id}"><i data-ic=check></i> Avisado</button>`)), "Ninguna reserva sin avisar.") +
         section("<i data-ic=wallet></i> Reservas por cobrar", "confirmá cuando te llegue la transferencia", toCollect.map((b) => row(b,
-          `<button class="btn sm" data-paid="${b.id}"><i data-ic=check></i> Confirmar pago</button>`)), "No hay reservas esperando pago.") +
+          `${b.client_reported_paid_at ? `<span class="badge ver">Cliente avisó que transfirió · ${timeAgo(b.client_reported_paid_at)}</span>` : '<span class="badge gray">Todavía no avisó</span>'}
+           <button class="btn sm" data-paid="${b.id}"><i data-ic=check></i> Confirmar pago</button>`)), "No hay reservas esperando pago.") +
         section("<i data-ic=triangle-alert></i> Reclamos y problemas", "", problems.map((b) => row(b,
           `<span class="small">${b.status === "disputed" ? "Reclamo" : "No se presentó"}${b.dispute_reason ? ": " + esc(b.dispute_reason) : ""}</span>
            <button class="btn sm ghost" data-release="${b.id}">Pagar al profesional</button>
@@ -177,6 +179,8 @@
         $(".acts", r).innerHTML = `<span class="badge ver">${label}</span>`;
       };
       $$("[data-notified]").forEach((b) => b.addEventListener("click", () => upd(b.dataset.notified, { worker_notified_at: new Date().toISOString() }, b, "Avisado ✓")));
+      body.insertAdjacentHTML("beforeend", cobroBox());
+      bindCobro();
       $$("[data-paid]").forEach((b) => b.addEventListener("click", () => {
         const ref = prompt("Referencia de la transferencia (opcional):", "");
         if (ref === null) return;
@@ -345,6 +349,29 @@
         if (error) return toast(friendlyError(error));
         $(`[data-r="${b.dataset.rdel}"]`, box).remove(); toast("Reseña borrada");
       }));
+    }
+
+    // ------------------------------------------------------------------ Datos de cobro
+    let CFG = null;
+    function cobroBox() {
+      return `<h2 class="sec-title"><i data-ic=landmark></i> Datos de cobro <span class="muted">donde los clientes transfieren la reserva</span></h2>
+        <div class="card" style="padding:14px"><form id="cfgForm" class="form">
+          <div class="row2"><label class="f">Alias<input id="cAlias" maxlength="60"></label><label class="f">Titular<input id="cHolder" maxlength="80"></label></div>
+          <label class="f">CBU/CVU <span class="hint">(opcional)</span><input id="cCbu" maxlength="30" inputmode="numeric"></label>
+          <button class="btn sm">Guardar</button></form></div>`;
+    }
+    async function bindCobro() {
+      const f = $("#cfgForm"); if (!f) return;
+      if (!CFG) { const { data } = await sb.from("app_config").select("key,value"); CFG = Object.fromEntries((data || []).map((r) => [r.key, r.value])); }
+      $("#cAlias").value = CFG.payment_alias || ""; $("#cHolder").value = CFG.payment_holder || ""; $("#cCbu").value = CFG.payment_cbu || "";
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const rows = [["payment_alias", $("#cAlias").value.trim()], ["payment_holder", $("#cHolder").value.trim()], ["payment_cbu", $("#cCbu").value.replace(/\D/g, "")]].map(([key, value]) => ({ key, value }));
+        if (!rows[0].value) return toast("Poné el alias");
+        const { error } = await sb.from("app_config").upsert(rows);
+        if (error) return toast(friendlyError(error));
+        rows.forEach((r) => (CFG[r.key] = r.value)); toast("Guardado. Los clientes ya ven estos datos.");
+      });
     }
 
     // ------------------------------------------------------------------ Avisos

@@ -56,7 +56,7 @@
     const params = new URLSearchParams(location.search);
     const id = params.get("id");
     const main = $("#main");
-    let P = null, posts = [], following = false;
+    let P = null, posts = [], following = false, fav = false;
 
     async function boot() {
       await loadMe().catch(() => null);
@@ -68,11 +68,12 @@
       document.title = `${p.full_name || "Perfil"} · Solución Ya`;
       const [tr, ps, fol, mine, bd] = await Promise.all([
         sb.from("worker_trades").select("trade_id").eq("worker_id", id),
-        sb.from("posts").select("id,body,media_urls,created_at,trade_id").eq("author_id", id).order("created_at", { ascending: false }).limit(60),
+        sb.from("posts").select("id,body,media_urls,created_at,trade_id,done_for,review:reviews(" + REVIEW_SELECT + ")").eq("author_id", id).order("created_at", { ascending: false }).limit(60),
         sb.from("follows").select("follower_id", { count: "exact", head: true }).eq("followed_id", id),
         ME ? sb.from("follows").select("followed_id").eq("follower_id", ME.user.id).eq("followed_id", id) : Promise.resolve({ data: [] }),
-        p.role === "worker" ? sb.rpc("worker_badges", { p_worker: id }) : Promise.resolve({ data: [] })
-      ]);
+        p.role === "worker" ? sb.rpc("worker_badges", { p_worker: id }) : Promise.resolve({ data: [] }),
+        ME && p.role === "worker" && ME.user.id !== id ? sb.from("favorites").select("worker_id").eq("user_id", ME.user.id).eq("worker_id", id) : Promise.resolve({ data: [] })
+      ]).then((r) => { fav = !!(r[5].data && r[5].data.length); return r; });
       P.badges = Array.isArray(bd && bd.data) ? bd.data : [];
       P.trades = (tr.data || []).map((t) => tradeById(t.trade_id)).filter(Boolean);
       posts = ps.data || [];
@@ -111,7 +112,8 @@
             ${P.bio ? `<p class="bio">${esc(P.bio)}</p>` : ""}
             ${!own && worker ? `<div class="cta">
               <button class="btn ${following ? "ghost" : "dark"}" id="follow">${following ? "Siguiendo" : "Seguir"}</button>
-              <button class="btn" id="contact"><i data-ic=message-circle></i> Pedir presupuesto</button></div>` : ""}
+              <button class="btn" id="contact"><i data-ic=message-circle></i> Pedir presupuesto</button>
+              <button class="btn ghost favbtn ${fav ? "on" : ""}" id="favBtn" aria-label="${fav ? "Quitar de favoritos" : "Guardar en favoritos"}" title="Favoritos" style="flex:none;padding-left:14px;padding-right:14px"><i data-ic=heart></i></button></div>` : ""}
           </div>
         </section>
         ${own ? ownBox() : ""}
@@ -126,6 +128,7 @@
       const lv = $("[data-levels]"); if (lv) lv.addEventListener("click", levelsModal);
       const f = $("#follow"); if (f) f.addEventListener("click", toggleFollow);
       const c = $("#contact"); if (c) c.addEventListener("click", contactModal);
+      const fb = $("#favBtn"); if (fb) fb.addEventListener("click", toggleFav);
       showTab("pubs");
     }
 
@@ -200,7 +203,17 @@
       openModal(t ? t.name : "Publicación", `
         ${imgs.length ? `<div style="display:grid;gap:6px;margin-bottom:12px">${imgs.map((u) => `<img src="${esc(u)}" alt="" style="width:100%;border-radius:12px">`).join("")}</div>` : ""}
         ${p.body ? `<p style="white-space:pre-wrap">${esc(p.body)}</p>` : ""}
-        <p class="small muted" style="margin-top:8px">${timeAgo(p.created_at)}</p>`);
+        <p class="small muted" style="margin-top:8px">${timeAgo(p.created_at)}</p>${doneForHtml(p)}`);
+    }
+
+    async function toggleFav() {
+      if (!ME) return (location.href = "registro.html");
+      const r = fav ? await sb.from("favorites").delete().eq("user_id", ME.user.id).eq("worker_id", P.id)
+                    : await sb.from("favorites").insert({ user_id: ME.user.id, worker_id: P.id });
+      if (r.error) return toast(friendlyError(r.error));
+      fav = !fav;
+      const b = $("#favBtn"); b.classList.toggle("on", fav); b.setAttribute("aria-label", fav ? "Quitar de favoritos" : "Guardar en favoritos");
+      toast(fav ? "Lo guardaste en favoritos" : "Lo sacaste de favoritos");
     }
 
     async function toggleFollow() {

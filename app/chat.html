@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Chat · Solución Ya</title>
+  <meta name="theme-color" content="#FF5A1F" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Solución Ya" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="common.css" />
+  <style>
+    html, body { height: 100%; }
+    body { display: flex; flex-direction: column; }
+    .ch-head { position: sticky; top: 0; z-index: 20; background: rgba(246,242,236,.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+    .ch-head .back { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: var(--ink); }
+    .ch-head .who { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center; text-decoration: none; color: inherit; }
+    .ch-head .who b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ch-head .who small { display: block; color: var(--ink-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hbtn { width: 40px; height: 40px; border-radius: 12px; border: 0; background: transparent; display: grid; place-items: center; color: var(--ink); cursor: pointer; }
+    .hbtn.on { color: #E11D48; }
+    .hbtn.on .i { fill: currentColor; }
+    .hmenu { position: absolute; right: 12px; top: calc(56px + env(safe-area-inset-top)); background: var(--card); border-radius: 16px; box-shadow: 0 12px 40px rgba(20,32,46,.18); padding: 6px; min-width: 240px; z-index: 30; }
+    .hmenu button, .hmenu a { display: flex; gap: 10px; align-items: center; width: 100%; padding: 11px 12px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); text-decoration: none; border-radius: 10px; cursor: pointer; text-align: left; }
+    .hmenu button:hover, .hmenu a:hover { background: var(--field); }
+
+    .panel { margin: 8px 12px 0; background: var(--card); border-radius: 18px; padding: 12px 14px; max-height: 46vh; overflow-y: auto; box-shadow: 0 1px 0 var(--line), 0 6px 20px rgba(20,32,46,.06); }
+    .panel h3 { font-size: 15px; margin: 0 0 4px; display: flex; gap: 8px; align-items: center; }
+    .panel p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+    .panel .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .panel .acts .btn:not(.sm) { padding-top: 11px; padding-bottom: 11px; }
+    .panel .acts .btn { flex: 1 1 auto; }
+    .panel.attn { box-shadow: 0 0 0 2px var(--brand), 0 6px 20px rgba(255,90,31,.15); }
+    .panel.diagq { box-shadow: 0 0 0 2px var(--diag); }
+    .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 14px; margin-top: 8px; }
+    .kv b { color: var(--ink); } .kv span { color: var(--ink-2); text-align: right; }
+
+    .msgs { flex: 1; overflow-y: auto; padding: 14px 12px 8px; display: flex; flex-direction: column; gap: 6px; }
+    .day { align-self: center; font-size: 12px; color: var(--ink-3, #8A96A3); margin: 8px 0 2px; font-weight: 600; }
+    .bub { max-width: 80%; padding: 9px 12px 6px; border-radius: 18px; font-size: 15px; line-height: 1.4; white-space: pre-wrap; word-wrap: break-word; position: relative; }
+    .bub .t { font-size: 11px; opacity: .6; margin-left: 8px; float: right; margin-top: 6px; }
+    .bub.me { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 6px; }
+    .bub.them { align-self: flex-start; background: var(--card); border-bottom-left-radius: 6px; box-shadow: 0 1px 0 var(--line); }
+    .bub.media { padding: 4px; background: transparent; box-shadow: none; }
+    .bub.media img, .bub.media video { display: block; max-width: 240px; max-height: 300px; border-radius: 14px; background: #ddd; }
+    .bub.media .t { position: absolute; right: 12px; bottom: 8px; color: #fff; opacity: .9; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+    .flag { display: block; font-size: 11.5px; opacity: .8; margin-top: 3px; }
+    .sys { align-self: center; max-width: 88%; text-align: center; font-size: 13px; color: var(--ink-2); background: #ECE6DD; border-radius: 12px; padding: 6px 12px; }
+    .cardm { align-self: center; width: min(100%, 420px); background: var(--card); border-radius: 18px; padding: 12px; box-shadow: 0 1px 0 var(--line), 0 4px 14px rgba(20,32,46,.06); font-size: 14px; }
+    .cardm .h { display: flex; gap: 8px; align-items: center; font-weight: 800; margin-bottom: 6px; }
+    .cardm .h .i { color: var(--brand); }
+    .cardm.diag .h .i { color: var(--diag); }
+    .pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 6px; margin: 8px 0; }
+    .pics img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; cursor: zoom-in; }
+    .donefor { display: flex; justify-content: space-between; gap: 8px; align-items: center; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; font-size: 13.5px; }
+    .stars { color: #F5A524; letter-spacing: 1px; }
+
+    .composer { position: sticky; bottom: 0; background: var(--bg, #F6F2EC); border-top: 1px solid var(--line); padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: flex-end; }
+    .composer textarea { flex: 1; min-height: 44px; max-height: 140px; resize: none; padding: 11px 14px; border-radius: 22px; background: #fff; }
+    .cbtn { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: #fff; color: var(--ink-2); box-shadow: 0 0 0 1.5px var(--line) inset; }
+    .cbtn.send { background: var(--brand); color: #fff; box-shadow: none; }
+    .cbtn[disabled] { opacity: .5; }
+    .uploading { align-self: flex-end; font-size: 13px; color: var(--ink-2); }
+
+    .starpick { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .starpick .s { display: flex; gap: 2px; }
+    .starpick button { border: 0; background: none; font-size: 28px; line-height: 1; color: #D9D3CA; cursor: pointer; padding: 0 2px; }
+    .starpick button.on { color: #F5A524; }
+    .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+    .copy { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--field); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+    .copy b { font-family: "Space Grotesk", sans-serif; font-size: 17px; word-break: break-all; }
+    .viewer { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 100; display: grid; place-items: center; }
+    .viewer img { max-width: 96vw; max-height: 90vh; }
+  </style>
+</head>
+<body>
+  <div id="root" style="display:contents"><main class="wrap"><div class="skeleton" style="margin-top:20px"></div></main></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="common.js"></script>
+  <script>
+    const A = new URLSearchParams(location.search).get("a");
+    const TZ = "America/Argentina/Buenos_Aires";
+    let APP = null, BK = [], MSGS = [], CFG = {}, ME_CLIENT = false, OTHER = null, FAV = false, MY_REVIEWS = new Set(), S = {};
+    const signed = {};
+
+    // ------------------------------------------------------------ utilidades
+    const fmtWhen = (iso) => {
+      if (!iso) return "a coordinar";
+      const d = new Date(iso), part = (o) => d.toLocaleString("es-AR", { timeZone: TZ, ...o });
+      return `${part({ weekday: "long" })} ${part({ day: "numeric" })}/${part({ month: "numeric" })} a las ${part({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`;
+    };
+    const hm = (iso) => new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    const dayLabel = (iso) => {
+      const d = new Date(iso), k = (x) => x.toDateString();
+      if (k(d) === k(new Date())) return "Hoy";
+      if (k(d) === k(new Date(Date.now() - 864e5))) return "Ayer";
+      return d.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+    };
+    const first = (n) => String(n || "").split(" ")[0];
+    const starsTxt = (n) => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
+    const job = () => APP.job;
+    const activeOf = (kind) => BK.filter((b) => b.kind === kind && !["cancelled", "refunded"].includes(b.status)).slice(-1)[0];
+    const lastBooking = () => BK.slice(-1)[0];
+    const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2));
+
+    // ------------------------------------------------------------ carga
+    async function boot() {
+      await loadMe().catch(() => null);
+      if (!(await requireLogin())) return;
+      if (!A || !/^[0-9a-f-]{36}$/i.test(A)) return notFound();
+      const { data: app } = await sb.from("applications")
+        .select("id,status,initial_quote,quote_type,quote_max,visit_credited,availability,message,created_at,worker_id," +
+          "job:jobs(id,title,trade_id,zone,needs_diagnosis,client_id,description,status,client:profiles!jobs_client_id_fkey(id,full_name,avatar_url,verification_status,zone))," +
+          "worker:profiles!applications_worker_id_fkey(id,full_name,avatar_url,verification_status,rating_avg,rating_count,zone)")
+        .eq("id", A).maybeSingle();
+      if (!app || !app.job) return notFound();
+      APP = app;
+      ME_CLIENT = app.job.client_id === ME.user.id;
+      OTHER = ME_CLIENT ? app.worker : app.job.client;
+      document.title = `${OTHER.full_name || "Chat"} · Solución Ya`;
+      const [cfg, st, fav] = await Promise.all([
+        sb.from("app_config").select("key,value"),
+        sb.from("settings").select("key,value").in("key", ["deposit_rate", "worker_fee_rate", "repeat_fee_rate", "auto_release_hours"]),
+        ME_CLIENT ? sb.from("favorites").select("worker_id").eq("user_id", ME.user.id).eq("worker_id", app.worker_id) : Promise.resolve({ data: [] })
+      ]);
+      CFG = Object.fromEntries((cfg.data || []).map((r) => [r.key, r.value]));
+      S = Object.fromEntries((st.data || []).map((r) => [r.key, Number(r.value)]));
+      FAV = !!(fav.data && fav.data.length);
+      await Promise.all([loadBookings(), loadMessages()]);
+      renderShell();
+      renderPanel();
+      renderMessages(true);
+      markRead();
+      subscribe();
+    }
+
+    async function loadBookings() {
+      const { data } = await sb.from("bookings").select("*").eq("application_id", A).order("created_at");
+      BK = data || [];
+      if (ME_CLIENT && BK.length) {
+        const { data: rv } = await sb.from("reviews").select("booking_id").eq("reviewer_id", ME.user.id).in("booking_id", BK.map((b) => b.id));
+        MY_REVIEWS = new Set((rv || []).map((r) => r.booking_id));
+      }
+    }
+    async function loadMessages() {
+      const { data } = await sb.from("messages").select("*").eq("application_id", A).order("created_at").limit(500);
+      MSGS = data || [];
+      await signMedia(MSGS);
+    }
+    async function signMedia(list) {
+      const paths = list.filter((m) => m.kind === "media" && m.media_url && !signed[m.media_url]).map((m) => m.media_url);
+      if (!paths.length) return;
+      const { data } = await sb.storage.from("chat").createSignedUrls(paths, 60 * 60 * 6);
+      (data || []).forEach((r) => { if (r.signedUrl) signed[r.path] = r.signedUrl; });
+    }
+    async function markRead() {
+      await sb.from("chat_reads").upsert({ application_id: A, user_id: ME.user.id, last_read_at: new Date().toISOString() });
+      refreshUnread();
+    }
+    function subscribe() {
+      sb.channel("chat-" + A)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `application_id=eq.${A}` }, async (p) => {
+          if (MSGS.some((m) => m.id === p.new.id)) return;
+          await signMedia([p.new]);
+          MSGS.push(p.new); renderMessages(true);
+          if (document.visibilityState === "visible") markRead();
+          if (p.new.sender_id === null) { await loadBookings(); renderPanel(); }
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `application_id=eq.${A}` }, async () => {
+          await loadBookings(); renderPanel(); renderMessages(false);
+        })
+        .subscribe();
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") markRead(); });
+    }
+
+    function notFound() {
+      $("#root").innerHTML = `<main class="wrap"><div class="card empty" style="margin-top:20px"><div><i data-ic=message-circle></i></div><b>No encontramos esta conversación.</b><p class="small"><a href="mensajes.html">Volver a mensajes</a></p></div></main>`;
+    }
+
+    // ------------------------------------------------------------ estructura
+    function renderShell() {
+      const t = tradeById(job().trade_id);
+      $("#root").innerHTML = `
+        <header class="ch-head">
+          <a class="back" href="mensajes.html" aria-label="Volver"><i data-ic=arrow-left></i></a>
+          <a class="who" href="perfil.html?id=${esc(OTHER.id)}">${avatarHtml(OTHER, 40)}
+            <span style="min-width:0"><b>${esc(OTHER.full_name || "Usuario")}</b><small>${t ? `<i data-ic=${t.icon}></i> ` : ""}${esc(job().title)}</small></span></a>
+          ${ME_CLIENT ? `<button class="hbtn ${FAV ? "on" : ""}" id="favBtn" aria-label="${FAV ? "Quitar de favoritos" : "Guardar en favoritos"}" title="Favoritos"><i data-ic=heart></i></button>` : ""}
+          <button class="hbtn" id="moreBtn" aria-label="Más opciones" aria-haspopup="menu"><i data-ic=ellipsis-vertical></i></button>
+        </header>
+        <nav class="hmenu" id="hmenu" hidden role="menu">
+          ${ME_CLIENT ? '<button data-act="newjob"><i data-ic=plus></i> Solicitar un nuevo trabajo</button>' : ""}
+          <a href="perfil.html?id=${esc(OTHER.id)}"><i data-ic=user></i> Ver perfil</a>
+          <button data-cancel-policy><i data-ic=info></i> Cómo funciona la reserva</button>
+        </nav>
+        <div id="panel"></div>
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <form class="composer" id="comp">
+          <input type="file" id="file" accept="image/*,video/*" hidden>
+          <button type="button" class="cbtn" id="attach" aria-label="Mandar foto o video"><i data-ic=paperclip></i></button>
+          <textarea id="txt" rows="1" maxlength="2000" placeholder="Escribí un mensaje…" aria-label="Mensaje"></textarea>
+          <button class="cbtn send" id="send" aria-label="Enviar"><i data-ic=send></i></button>
+        </form>`;
+      const menu = $("#hmenu");
+      $("#moreBtn").addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
+      document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.hidden = true; });
+      const nj = $('[data-act="newjob"]'); if (nj) nj.addEventListener("click", () => { menu.hidden = true; newJobModal(); });
+      const fb = $("#favBtn"); if (fb) fb.addEventListener("click", toggleFav);
+      const ta = $("#txt");
+      ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; });
+      ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); sendText(); } });
+      $("#comp").addEventListener("submit", (e) => { e.preventDefault(); sendText(); });
+      $("#attach").addEventListener("click", () => $("#file").click());
+      $("#file").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) sendFile(f); });
+    }
+
+    // ------------------------------------------------------------ panel de estado
+    function quoteSummary() {
+      if (APP.quote_type === "visit") return `Visita de diagnóstico: <b class="num">${money(APP.initial_quote)}</b>${APP.visit_credited ? " (se descuenta si lo contratás para el arreglo)" : ""}`;
+      if (APP.quote_type === "range") return `Presupuesto estimado: <b class="num">${money(APP.initial_quote)} a ${money(APP.quote_max)}</b>`;
+      return `Precio: <b class="num">${money(APP.initial_quote)}</b>`;
+    }
+
+    function renderPanel() {
+      const box = $("#panel"); if (!box) return;
+      const name = first(OTHER.full_name);
+      const diag = activeOf("diagnosis"), jb = activeOf("job"), b = jb || diag;
+      let html = "", cls = "";
+
+      if (ME_CLIENT) {
+        if (!b) {
+          if (APP.status === "rejected" || APP.status === "withdrawn") html = `<p>Esta postulación ya no está disponible.</p>`;
+          else {
+            const visit = APP.quote_type === "visit";
+            html = `<h3><i data-ic=calendar></i> ${visit ? "Reservá la visita de diagnóstico" : `Reservá a ${esc(name)}`}</h3><p>${quoteSummary()}</p>
+              <p class="small" style="margin-top:6px">Pagás el ${Math.round((S.deposit_rate || .15) * 100)} % de reserva por transferencia${visit ? " (la visita se paga completa)" : " y el resto en mano"}. Si no se presenta, te devolvemos todo.</p>
+              <div class="acts"><button class="btn" data-a="book" data-kind="${visit ? "diagnosis" : "job"}"><i data-ic=calendar></i> ${visit ? "Reservar visita" : "Reservar"}</button>
+              ${visit ? '<button class="btn ghost" data-a="book" data-kind="job">Ya sé el precio del arreglo</button>' : ""}</div>`;
+            cls = "attn";
+          }
+        } else if (diag && !jb && ["done_by_worker", "released"].includes(diag.status) && !diag.diag_outcome) {
+          html = `<h3><i data-ic=search></i> ¿Pudieron obtener un diagnóstico concreto?</h3><p>${esc(name)} ya hizo la visita. Si saben qué hay que arreglar, poné el precio que acordaron y reservá el arreglo.</p>
+            <div class="acts"><button class="btn" data-a="diagyes">Sí, reservar el arreglo</button><button class="btn ghost" data-a="diagno">No</button></div>`;
+          cls = "diagq";
+        } else if (diag && !jb && diag.diag_outcome === "no") {
+          html = `<h3><i data-ic=search></i> Sin diagnóstico concreto</h3><p>Podés pedirle otra visita con "Solicitar un nuevo trabajo" o buscar otro profesional.</p>
+            <div class="acts"><button class="btn ghost" data-a="newjob">Solicitar un nuevo trabajo</button></div>`;
+        } else html = clientBookingPanel(b);
+      } else {
+        html = workerPanel(b, diag, jb);
+      }
+      box.innerHTML = html ? `<section class="panel ${cls}">${html}</section>` : "";
+      $$("[data-a]", box).forEach((el) => el.addEventListener("click", () => panelAction(el.dataset.a, el.dataset)));
+    }
+
+    function money2(b) {
+      return `<div class="kv"><b>Total</b><span class="num">${money(b.amount)}</span>
+        <b>Reserva por la app</b><span class="num">${money(b.deposit_amount)}</span>
+        ${b.kind === "job" ? `<b>En mano el día del trabajo</b><span class="num">${money(b.balance_in_person)}</span>` : ""}</div>`;
+    }
+
+    function clientBookingPanel(b) {
+      const name = first(OTHER.full_name), kindTxt = b.kind === "diagnosis" ? "Visita de diagnóstico" : "Trabajo";
+      const canNoShow = b.status === "paid" && b.scheduled_for && Date.now() > new Date(b.scheduled_for).getTime() + 3600e3;
+      switch (b.status) {
+        case "pending_payment":
+          return b.client_reported_paid_at
+            ? `<h3><i data-ic=clock></i> Estamos confirmando tu pago</h3><p>Avisaste que transferiste ${money(b.deposit_amount)}. Te confirmamos apenas nos llegue (suele ser en el día).</p>${money2(b)}
+               <div class="acts"><button class="btn ghost sm" data-a="pay">Ver datos de transferencia</button><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>`
+            : `<h3><i data-ic=wallet></i> Falta pagar la reserva</h3><p>${kindTxt} el <b>${esc(fmtWhen(b.scheduled_for))}</b>. Transferí la reserva para confirmarlo.</p>${money2(b)}
+               <div class="acts"><button class="btn" data-a="pay"><i data-ic=wallet></i> Pagar ${money(b.deposit_amount)}</button><button class="btn ghost" data-a="cancel">Cancelar</button></div>`;
+        case "paid":
+          return `<h3><i data-ic=circle-check></i> ${kindTxt} confirmado</h3><p><b>${esc(fmtWhen(b.scheduled_for))}</b>${b.kind === "job" ? `. Le pagás ${money(b.balance_in_person)} en mano a ${esc(name)} cuando termine.` : "."}</p>
+            <div class="acts">${canNoShow ? '<button class="btn ghost sm" data-a="noshow">No vino</button>' : ""}<button class="btn ghost sm" data-a="problem">Tuve un problema</button><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>
+            <p class="small" style="margin-top:8px">${cancelPolicyLink("Reglas de cancelación")}</p>`;
+        case "done_by_worker":
+          return b.kind === "job"
+            ? `<h3><i data-ic=star></i> ${esc(name)} terminó el trabajo</h3><p>Mirá las fotos y calificalo. Si no respondés, se cierra solo el ${esc(fmtWhen(b.auto_release_at))}.</p>
+               <div class="acts"><button class="btn" data-a="review" data-b="${b.id}"><i data-ic=star></i> Calificar</button><button class="btn ghost" data-a="problem">Tuve un problema</button></div>`
+            : "";
+        case "released":
+          if (b.kind === "job" && !MY_REVIEWS.has(b.id)) return `<h3><i data-ic=star></i> ¿Cómo te fue con ${esc(name)}?</h3><p>Tu reseña ayuda a otros vecinos.</p><div class="acts"><button class="btn" data-a="review" data-b="${b.id}">Calificar</button></div>`;
+          return `<h3><i data-ic=circle-check></i> Trabajo terminado</h3><p>¿Necesitás algo más? Pedíselo a ${esc(name)} directamente.</p>
+            <div class="acts"><button class="btn" data-a="newjob"><i data-ic=repeat></i> Volver a contratar</button></div>`;
+        case "disputed": return `<h3><i data-ic=triangle-alert></i> Reclamo abierto</h3><p>Lo está revisando el equipo de Solución Ya. Te escribimos pronto.</p>`;
+        case "no_show_reported": return `<h3><i data-ic=triangle-alert></i> Avisaste que no vino</h3><p>${esc(name)} tiene 24 h para responder. Si no, te devolvemos toda la reserva.</p>`;
+        default: return "";
+      }
+    }
+
+    function workerPanel(b, diag, jb) {
+      const name = first(OTHER.full_name);
+      if (!b) {
+        if (diag && diag.diag_outcome === "no") return `<h3><i data-ic=search></i> Visita terminada</h3><p>${esc(name)} indicó que no se llegó a un diagnóstico concreto.</p>`;
+        if (diag && ["done_by_worker", "released"].includes(diag.status)) return `<h3><i data-ic=clock></i> Esperando a ${esc(name)}</h3><p>Le preguntamos si pudieron llegar a un diagnóstico para reservar el arreglo. Si ya acordaron un precio, contáselo por acá.</p>`;
+        return `<h3><i data-ic=clock></i> Esperando la reserva</h3><p>Te postulaste con ${quoteSummary().replace(/<[^>]+>/g, "")}. Respondé las dudas de ${esc(name)} por acá; cuando reserve te avisamos.</p>`;
+      }
+      if (diag && !jb && ["done_by_worker", "released"].includes(diag.status)) return workerPanel(null, diag, null);
+      const kindTxt = b.kind === "diagnosis" ? "Visita de diagnóstico" : "Trabajo";
+      const adv = b.fee_waived ? b.deposit_amount : b.deposit_amount - b.worker_fee;
+      switch (b.status) {
+        case "pending_payment":
+          return `<h3><i data-ic=clock></i> ${esc(name)} reservó: falta el pago</h3><p>${kindTxt} el <b>${esc(fmtWhen(b.scheduled_for))}</b> por <b class="num">${money(b.amount)}</b>. Te avisamos cuando se acredite la reserva. Si el precio no es el que acordaron, cancelá y hablalo.</p>
+            <div class="acts"><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>`;
+        case "paid":
+          return `<h3><i data-ic=calendar></i> ${kindTxt} confirmado</h3><p><b>${esc(fmtWhen(b.scheduled_for))}</b>${job().zone ? " · " + esc(shortZone(job().zone)) : ""}</p>
+            <div class="kv"><b>Total</b><span class="num">${money(b.amount)}</span>${b.kind === "job" ? `<b>Te paga en mano</b><span class="num">${money(b.balance_in_person)}</span>` : ""}<b>A tu billetera al terminar</b><span class="num">${money(adv)}</span></div>
+            <div class="acts"><button class="btn" data-a="complete"><i data-ic=camera></i> ${b.kind === "job" ? "Completar trabajo" : "Terminé la visita"}</button><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>`;
+        case "done_by_worker":
+          return `<h3><i data-ic=clock></i> Esperando la reseña de ${esc(name)}</h3><p>Si no responde, se libera solo el ${esc(fmtWhen(b.auto_release_at))} y te acreditamos ${money(adv)}.</p>`;
+        case "released":
+          return `<h3><i data-ic=circle-check></i> Trabajo cerrado</h3><p>Te acreditamos ${money(adv)} en tu <a href="billetera.html">billetera</a>.</p>`;
+        case "no_show_reported":
+          return `<h3><i data-ic=triangle-alert></i> ${esc(name)} dice que no fuiste</h3><p>Si fuiste, respondé ahora: si no, en 24 h se le devuelve la reserva y recibís una penalización.</p>
+            <div class="acts"><button class="btn" data-a="contest">Sí fui, quiero aclararlo</button></div>`;
+        case "disputed": return `<h3><i data-ic=triangle-alert></i> Reclamo abierto</h3><p>Lo está revisando el equipo de Solución Ya. Te vamos a escribir.</p>`;
+        default: return "";
+      }
+    }
+
+    async function panelAction(a, ds) {
+      const b = activeOf("job") || activeOf("diagnosis");
+      if (a === "book") return bookModal(ds.kind);
+      if (a === "diagyes") return bookModal("job", activeOf("diagnosis"));
+      if (a === "diagno") {
+        if (!confirm("¿Confirmás que no se llegó a un diagnóstico concreto? La visita queda paga.")) return;
+        return rpc("diagnosis_no", { p_booking: activeOf("diagnosis").id }, "Listo");
+      }
+      if (a === "pay") return payModal(b);
+      if (a === "cancel") return cancelModal(b);
+      if (a === "problem") return problemModal(b);
+      if (a === "review") return reviewModal(BK.find((x) => x.id === ds.b) || b);
+      if (a === "complete") return completeModal(b);
+      if (a === "newjob") return newJobModal();
+      if (a === "noshow") {
+        if (!confirm(`¿Confirmás que ${first(OTHER.full_name)} no vino? Tiene 24 h para responder.`)) return;
+        return rpc("report_no_show", { p_booking: b.id }, "Avisamos al profesional");
+      }
+      if (a === "contest") {
+        const { error } = await sb.from("bookings").update({ status: "disputed" }).eq("id", b.id);
+        if (error) return toast(friendlyError(error));
+        toast("Abrimos un reclamo. Te vamos a escribir."); refresh();
+      }
+    }
+
+    async function rpc(fn, args, okMsg) {
+      const { data, error } = await sb.rpc(fn, args);
+      if (error) { toast(friendlyError(error)); return null; }
+      if (okMsg) toast(okMsg);
+      await refresh();
+      return data ?? true;
+    }
+    async function refresh() {
+      await Promise.all([loadBookings(), loadMessages()]);
+      renderPanel(); renderMessages(true);
+    }
+
+    // ------------------------------------------------------------ mensajes
+    function renderMessages(scroll) {
+      const box = $("#msgs"); if (!box) return;
+      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+      let lastDay = "", html = "";
+      if (!MSGS.length) html = `<div class="sys">${ME_CLIENT ? `Escribile a ${esc(first(OTHER.full_name))} para sacarte dudas antes de reservar.` : `Presentate y contale a ${esc(first(OTHER.full_name))} cómo lo resolverías.`}<br><i data-ic=lock></i> Los teléfonos y redes se ocultan: todo se arregla por acá.</div>`;
+      if (APP.message) html += `<div class="bub ${ME_CLIENT ? "them" : "me"}">${esc(APP.message)}<span class="t">postulación</span></div>`;
+      for (const m of MSGS) {
+        const d = dayLabel(m.created_at);
+        if (d !== lastDay) { html += `<div class="day">${esc(d)}</div>`; lastDay = d; }
+        html += msgHtml(m);
+      }
+      box.innerHTML = html;
+      $$("[data-rev]", box).forEach((el) => el.addEventListener("click", () => reviewModal(BK.find((x) => x.id === el.dataset.rev))));
+      $$("[data-showrev]", box).forEach((el) => el.addEventListener("click", () => showReview(el.dataset.showrev)));
+      $$(".pics img, .bub.media img", box).forEach((im) => im.addEventListener("click", () => viewImage(im.src)));
+      $$("[data-a]", box).forEach((el) => el.addEventListener("click", () => panelAction(el.dataset.a, el.dataset)));
+      if (scroll || atBottom) box.scrollTop = box.scrollHeight;
+    }
+
+    function msgHtml(m) {
+      const mine = m.sender_id === ME.user.id, t = `<span class="t">${hm(m.created_at)}</span>`;
+      const meta = m.meta || {};
+      const b = meta.booking_id && BK.find((x) => x.id === meta.booking_id);
+      switch (m.kind) {
+        case "text":
+          return `<div class="bub ${mine ? "me" : "them"}">${esc(m.body)}${t}${m.flagged ? '<span class="flag"><i data-ic=lock></i> Ocultamos datos de contacto</span>' : ""}</div>`;
+        case "media": {
+          const url = signed[m.media_url];
+          const inner = !url ? '<div style="width:200px;height:150px;border-radius:14px;background:#E5DED4"></div>'
+            : m.media_type === "video" ? `<video src="${esc(url)}" controls playsinline preload="metadata"></video>` : `<img src="${esc(url)}" alt="Foto" loading="lazy">`;
+          return `<div class="bub media ${mine ? "me" : "them"}">${inner}${t}</div>`;
+        }
+        case "system": return `<div class="sys">${esc(m.body)}</div>`;
+        case "booking":
+          return `<div class="cardm"><div class="h"><i data-ic=calendar></i> ${esc(m.body)}</div>
+            ${b ? `<div class="kv"><b>Fecha</b><span>${esc(fmtWhen(b.scheduled_for))}</span><b>Total</b><span class="num">${money(b.amount)}</span><b>Reserva</b><span class="num">${money(b.deposit_amount)}</span></div>` : ""}</div>`;
+        case "diag_done":
+          return `<div class="cardm diag"><div class="h"><i data-ic=search></i> Diagnóstico de la visita</div><div style="white-space:pre-wrap">${esc(m.body)}</div>
+            ${(meta.media || []).length ? `<div class="pics">${meta.media.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>` : ""}</div>`;
+        case "job_done": {
+          const reviewed = b && MY_REVIEWS.has(b.id);
+          return `<div class="cardm"><div class="h"><i data-ic=circle-check></i> Trabajo terminado</div><div style="white-space:pre-wrap">${esc(m.body)}</div>
+            <div class="pics">${(meta.media || []).map((u) => `<img src="${esc(u)}" alt="Foto del trabajo">`).join("")}</div>
+            <div class="small muted"><i data-ic=images></i> Se publicó en el perfil de ${esc(first(APP.worker.full_name))}</div>
+            ${ME_CLIENT && b && ["done_by_worker", "released"].includes(b.status) && !reviewed ? `<button class="btn block" style="margin-top:10px" data-rev="${b.id}"><i data-ic=star></i> Calificar el trabajo</button>` : ""}</div>`;
+        }
+        case "review":
+          return `<div class="cardm"><div class="h"><i data-ic=star></i> Reseña</div>
+            <div><span class="stars">${starsTxt(meta.stars || 0)}</span> <b class="num">${String(meta.stars || "").replace(".", ",")}</b></div>
+            ${m.body ? `<p style="margin:6px 0 0">“${esc(m.body)}”</p>` : ""}
+            <div class="donefor"><span>Trabajo hecho para: <b>${esc(first(APP.job.client.full_name))}</b></span><button class="linkish" data-showrev="${esc(meta.review_id)}">Ver reseña</button></div></div>`;
+        case "job_request":
+          return `<div class="cardm"><div class="h"><i data-ic=send></i> Pedido nuevo${meta.needs_diagnosis ? ' <span class="badge diag">Diagnóstico</span>' : ""}</div><div>${esc(m.body)}</div>
+            ${!ME_CLIENT ? `<a class="btn block sm" style="margin-top:10px" href="index.html?tab=trabajos&job=${esc(meta.job_id)}">Ver pedido y presupuestar</a>` : '<div class="small muted" style="margin-top:6px">Le avisamos. Cuando te presupueste, se abre un chat nuevo.</div>'}</div>`;
+        default: return "";
+      }
+    }
+
+    function viewImage(src) {
+      const v = document.createElement("div");
+      v.className = "viewer"; v.innerHTML = `<img src="${esc(src)}" alt="">`;
+      v.addEventListener("click", () => v.remove()); document.body.appendChild(v);
+    }
+
+    async function sendText() {
+      const ta = $("#txt"), body = ta.value.trim();
+      if (!body) return;
+      const btn = $("#send"); btn.disabled = true;
+      const { data, error } = await sb.from("messages").insert({ application_id: A, sender_id: ME.user.id, body, kind: "text" }).select().single();
+      btn.disabled = false;
+      if (error) return toast(friendlyError(error));
+      ta.value = ""; ta.style.height = "auto";
+      if (!MSGS.some((m) => m.id === data.id)) { MSGS.push(data); renderMessages(true); }
+      if (data.flagged) toast("Ocultamos datos de contacto: todo se arregla por la app.");
+    }
+
+    async function sendFile(f) {
+      const isVideo = f.type.startsWith("video/");
+      if (!isVideo && !f.type.startsWith("image/")) return toast("Solo fotos o videos");
+      if (isVideo && f.size > 50 * 1024 * 1024) return toast("El video es muy pesado (máximo 50 MB). Probá uno más corto.");
+      const box = $("#msgs");
+      box.insertAdjacentHTML("beforeend", `<div class="uploading" id="upl">Subiendo ${isVideo ? "video" : "foto"}…</div>`); box.scrollTop = box.scrollHeight;
+      try {
+        let blob = f, ext = (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, ""), type = f.type;
+        if (!isVideo) { blob = await compressImage(f, 1600, 0.82); ext = "jpg"; type = "image/jpeg"; }
+        const path = `${A}/${uuid()}.${ext}`;
+        const up = await sb.storage.from("chat").upload(path, blob, { contentType: type, upsert: false });
+        if (up.error) throw up.error;
+        const { data, error } = await sb.from("messages").insert({ application_id: A, sender_id: ME.user.id, kind: "media", media_url: path, media_type: isVideo ? "video" : "image", body: "" }).select().single();
+        if (error) throw error;
+        await signMedia([data]);
+        if (!MSGS.some((m) => m.id === data.id)) MSGS.push(data);
+      } catch (e) { toast(friendlyError(e)); }
+      const u = $("#upl"); if (u) u.remove();
+      renderMessages(true);
+    }
+
+    async function toggleFav() {
+      const r = FAV ? await sb.from("favorites").delete().eq("user_id", ME.user.id).eq("worker_id", APP.worker_id)
+                    : await sb.from("favorites").insert({ user_id: ME.user.id, worker_id: APP.worker_id });
+      if (r.error) return toast(friendlyError(r.error));
+      FAV = !FAV;
+      const b = $("#favBtn"); b.classList.toggle("on", FAV); b.setAttribute("aria-label", FAV ? "Quitar de favoritos" : "Guardar en favoritos");
+      toast(FAV ? `Guardaste a ${first(OTHER.full_name)} en favoritos` : "Lo sacaste de favoritos");
+    }
+
+    // ------------------------------------------------------------ modales
+    function timeOptions() {
+      let o = "";
+      for (let h = 7; h <= 21; h++) for (const mm of ["00", "30"]) o += `<option ${h === 10 && mm === "00" ? "selected" : ""}>${String(h).padStart(2, "0")}:${mm}</option>`;
+      return o;
+    }
+    function bookModal(kind, diag) {
+      const visit = kind === "diagnosis";
+      const credit = diag && APP.visit_credited ? Number(diag.amount) : 0;
+      const pre = visit ? APP.initial_quote : (!diag && APP.quote_type === "fixed" ? APP.initial_quote : "");
+      const minDate = new Date(Date.now() + 2 * 3600e3).toLocaleDateString("en-CA", { timeZone: TZ });
+      const m = openModal(visit ? "Reservar visita de diagnóstico" : diag ? "Reservar el arreglo" : `Reservar a ${first(OTHER.full_name)}`, `
+        <form class="form" id="bf" novalidate>
+          <div class="row2"><label class="f">Día<input type="date" id="bd" min="${minDate}" required></label>
+            <label class="f">Hora<select id="bt">${timeOptions()}</select></label></div>
+          ${visit ? `<p class="small">Precio de la visita: <b class="num">${money(APP.initial_quote)}</b></p>` : `
+          <label class="f">${diag ? "Precio total que acordaron" : "Precio acordado"}
+            <div class="phone"><span>$</span><input id="bp" class="num" inputmode="numeric" value="${pre ? Math.round(pre) : ""}" placeholder="${APP.quote_type === "range" ? Math.round(APP.initial_quote) : ""}"></div>
+            <span class="hint">${APP.quote_type === "range" && !diag ? `Su estimado era de ${money(APP.initial_quote)} a ${money(APP.quote_max)}. Poné el precio final que hablaron.` : ""}${credit ? `Se descuenta la visita que ya pagaste (${money(credit)}).` : ""}</span></label>`}
+          <div class="card" style="padding:12px;background:var(--field);box-shadow:none" id="bsum"></div>
+          <p class="small muted">El profesional ve el precio y puede cancelar si no es lo que acordaron. ${cancelPolicyLink()}</p>
+          <button class="btn block" id="bgo">Reservar</button>
+        </form>`);
+      const sum = () => {
+        let total = visit ? Number(APP.initial_quote) : Number(($("#bp", m.el) || { value: "" }).value.replace(/\D/g, ""));
+        if (credit) total -= credit;
+        const dep = visit ? total : Math.round(total * (S.deposit_rate || .15));
+        $("#bsum", m.el).innerHTML = total > 0 ? `<div class="kv" style="margin:0">${credit ? `<b>Arreglo (sin la visita)</b><span class="num">${money(total)}</span>` : `<b>Total</b><span class="num">${money(total)}</span>`}
+          <b>Pagás ahora (reserva)</b><span class="num">${money(dep)}</span>${visit ? "" : `<b>En mano al terminar</b><span class="num">${money(total - dep)}</span>`}</div>` : '<span class="small muted">Poné el precio para ver cuánto pagás ahora.</span>';
+        return total;
+      };
+      sum(); const bp = $("#bp", m.el); if (bp) bp.addEventListener("input", sum);
+      $("#bf", m.el).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const d = $("#bd", m.el).value, t = $("#bt", m.el).value;
+        if (!d) return toast("Elegí el día");
+        const total = sum();
+        if (!visit && !(total > 0)) return toast("Poné el precio que acordaron");
+        const when = new Date(`${d}T${t}:00-03:00`);
+        if (when.getTime() < Date.now() + 3600e3) return toast("Elegí un horario futuro");
+        const go = $("#bgo", m.el); go.disabled = true; go.textContent = "Reservando…";
+        const amount = visit ? APP.initial_quote : total + credit;
+        const res = await rpc("create_booking", { p_application: A, p_amount: amount, p_when: when.toISOString(), p_kind: kind });
+        if (!res) { go.disabled = false; go.textContent = "Reservar"; return; }
+        m.close(); payModal(activeOf(kind));
+      });
+    }
+
+    function payModal(b) {
+      if (!b) return;
+      const alias = CFG.payment_alias || "A CONFIRMAR";
+      const m = openModal("Pagar la reserva", `
+        <p>Transferí <b class="num">${money(b.deposit_amount)}</b> a esta cuenta de Solución Ya:</p>
+        <div class="copy"><div><span class="small muted">Alias</span><br><b>${esc(alias)}</b></div><button class="btn ghost sm" data-copy="${esc(alias)}"><i data-ic=copy></i> Copiar</button></div>
+        ${CFG.payment_cbu ? `<div class="copy"><div><span class="small muted">CBU/CVU</span><br><b>${esc(CFG.payment_cbu)}</b></div><button class="btn ghost sm" data-copy="${esc(CFG.payment_cbu)}"><i data-ic=copy></i> Copiar</button></div>` : ""}
+        <div class="copy"><div><span class="small muted">Monto</span><br><b>${money(b.deposit_amount)}</b></div><button class="btn ghost sm" data-copy="${Math.round(b.deposit_amount)}"><i data-ic=copy></i> Copiar</button></div>
+        <p class="small muted" style="margin-top:10px">Titular: ${esc(CFG.payment_holder || "Solución Ya")}. La plata queda guardada hasta que el trabajo esté hecho. Si el profesional no aparece, te la devolvemos completa.</p>
+        ${b.client_reported_paid_at ? '<p class="alert info small">Ya nos avisaste que transferiste. Te confirmamos apenas llegue.</p>' : '<button class="btn block" id="paid" style="margin-top:12px"><i data-ic=check></i> Ya transferí</button>'}`);
+      $$("[data-copy]", m.el).forEach((x) => x.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(x.dataset.copy); toast("Copiado"); } catch (_) { toast(x.dataset.copy); }
+      }));
+      const p = $("#paid", m.el);
+      if (p) p.addEventListener("click", async () => {
+        p.disabled = true;
+        const ok = await rpc("report_payment", { p_booking: b.id }, "¡Gracias! Te confirmamos apenas nos llegue.");
+        if (ok) m.close(); else p.disabled = false;
+      });
+    }
+
+    function cancelModal(b) {
+      const m = openModal("Cancelar la reserva", `
+        <p class="small">${b.status === "pending_payment" ? "Todavía no pagaste, así que no hay cargo." : ME_CLIENT
+          ? "Si cancelás con más de 24 h de anticipación te devolvemos la reserva menos la comisión. Con menos de 24 h, la reserva queda para el profesional."
+          : "Si cancelás, le devolvemos todo al cliente. Con menos de 24 h de anticipación recibís una penalización."} ${cancelPolicyLink("Ver reglas")}</p>
+        <label class="f" style="margin-top:10px">Motivo (opcional)<textarea id="cr" maxlength="400" style="min-height:70px"></textarea></label>
+        <button class="btn block dark" id="cgo" style="margin-top:12px">Cancelar la reserva</button>`);
+      $("#cgo", m.el).addEventListener("click", async () => {
+        const ok = await rpc("cancel_booking", { p_booking: b.id, p_reason: $("#cr", m.el).value.trim() || null }, "Reserva cancelada");
+        if (ok) m.close();
+      });
+    }
+
+    function problemModal(b) {
+      const m = openModal("Tuve un problema", `
+        <p class="small">Contanos qué pasó. Frenamos el pago al profesional y lo revisa el equipo de Solución Ya.</p>
+        <label class="f" style="margin-top:10px">¿Qué pasó?<textarea id="pr" maxlength="500" placeholder="Ej: quedó una pérdida de agua y no responde"></textarea></label>
+        <p class="small muted">Podés mandar fotos del problema por el chat.</p>
+        <button class="btn block" id="pgo" style="margin-top:12px">Abrir reclamo</button>`);
+      $("#pgo", m.el).addEventListener("click", async () => {
+        const ok = await rpc("report_problem", { p_booking: b.id, p_reason: $("#pr", m.el).value }, "Abrimos el reclamo");
+        if (ok) m.close();
+      });
+    }
+
+    function completeModal(b) {
+      const isJob = b.kind === "job";
+      let files = [];
+      const m = openModal(isJob ? "Completar trabajo" : "Terminé la visita", `
+        <form class="form" id="kf">
+          <div><div class="f-label">${isJob ? "Fotos del trabajo terminado (obligatorio)" : "Fotos de lo que encontraste (opcional)"}</div>
+            <label class="btn ghost block" style="cursor:pointer"><i data-ic=camera></i> Elegir fotos<input type="file" id="kph" accept="image/*" multiple hidden></label>
+            <div class="thumbs" id="kth" style="margin-top:8px"></div></div>
+          <label class="f">${isJob ? "Contá qué hiciste" : "¿Qué encontraste? ¿Qué hay que hacer y cuánto saldría?"}
+            <textarea id="kb" maxlength="800" placeholder="${isJob ? "Ej: Carga de gas R410 y soldadura de la pérdida en la unión" : "Ej: Le falta gas y hay una pérdida en la unión. Soldadura + carga: $80.000"}"></textarea></label>
+          ${isJob ? `<p class="alert info small"><i data-ic=images></i> Las fotos se publican en tu perfil como trabajo hecho para ${esc(first(OTHER.full_name))}, y le pedimos que te califique.</p>` : ""}
+          <button class="btn block" id="kgo">${isJob ? "Completar y publicar" : "Enviar diagnóstico"}</button>
+        </form>`);
+      $("#kph", m.el).addEventListener("change", (e) => {
+        files = files.concat([...e.target.files]).slice(0, 8);
+        $("#kth", m.el).innerHTML = files.map((f) => `<img src="${URL.createObjectURL(f)}" alt="">`).join("");
+      });
+      $("#kf", m.el).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (isJob && !files.length) return toast("Subí al menos una foto del trabajo terminado");
+        const go = $("#kgo", m.el); go.disabled = true; go.textContent = "Subiendo fotos…";
+        try {
+          const urls = [];
+          for (const f of files) urls.push(await uploadImage("media", f, "trabajo"));
+          go.textContent = "Guardando…";
+          const ok = await rpc("complete_booking", { p_booking: b.id, p_media: urls, p_body: $("#kb", m.el).value.trim() || null },
+            isJob ? "¡Listo! Publicamos el trabajo y le pedimos la reseña." : "Listo, le mandamos el diagnóstico");
+          if (ok) m.close(); else { go.disabled = false; go.textContent = "Reintentar"; }
+        } catch (ex) { toast(friendlyError(ex)); go.disabled = false; go.textContent = "Reintentar"; }
+      });
+    }
+
+    function reviewModal(b) {
+      if (!b) return;
+      const cats = [["p_punctuality", "Puntualidad"], ["p_cleanliness", "Prolijidad y limpieza"], ["p_price", "Precio justo"], ["p_quality", "Calidad del trabajo"]];
+      const val = {};
+      const post = MSGS.find((x) => x.kind === "job_done" && x.meta && x.meta.booking_id === b.id);
+      const m = openModal(`Calificar a ${first(OTHER.full_name)}`, `
+        ${post && (post.meta.media || []).length ? `<div class="pics" style="margin-top:0">${post.meta.media.slice(0, 4).map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>` : ""}
+        ${cats.map(([k, l]) => `<div class="starpick" data-k="${k}"><span>${l}</span><span class="s">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" aria-label="${n} estrellas">★</button>`).join("")}</span></div>`).join("")}
+        <label class="f" style="margin-top:12px">Contá cómo te fue (opcional)<textarea id="rc" maxlength="1000" placeholder="Llegó puntual, dejó todo limpio…"></textarea></label>
+        <p class="small muted">Al calificar confirmás que el trabajo está bien y le liberamos el pago. Si hubo un problema, usá "Tuve un problema".</p>
+        <button class="btn block" id="rgo" style="margin-top:10px">Enviar reseña</button>`);
+      $$(".starpick", m.el).forEach((row) => $$("button", row).forEach((btn) => btn.addEventListener("click", () => {
+        val[row.dataset.k] = Number(btn.dataset.n);
+        $$("button", row).forEach((x) => x.classList.toggle("on", Number(x.dataset.n) <= val[row.dataset.k]));
+      })));
+      $("#rgo", m.el).addEventListener("click", async () => {
+        if (cats.some(([k]) => !val[k])) return toast("Calificá los 4 puntos");
+        const ok = await rpc("review_booking", { p_booking: b.id, ...val, p_comment: $("#rc", m.el).value.trim() || null }, "¡Gracias por tu reseña!");
+        if (ok) m.close();
+      });
+    }
+
+    async function showReview(id) {
+      const { data: r } = await sb.from("reviews").select(REVIEW_SELECT).eq("id", id).maybeSingle();
+      if (!r) return toast("No encontramos la reseña");
+      reviewDetailModal(r);
+    }
+
+    function newJobModal() {
+      const t = tradeById(job().trade_id);
+      const m = openModal(`Pedirle un trabajo a ${first(APP.worker.full_name)}`, `
+        <form class="form" id="nf" novalidate>
+          ${kindPickerHtml()}
+          <label class="f">Oficio <select id="nt">${TRADES.map((x) => `<option value="${x.id}" ${t && x.id === t.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+          <label class="f">¿Qué necesitás? <input id="ntitle" maxlength="90" placeholder="Ej: Service del split del living"></label>
+          <label class="f">Detalles <textarea id="ndesc" maxlength="1200" placeholder="Contá qué pasa, cuándo lo necesitás…"></textarea></label>
+          <label class="f">Zona <select id="nz">${zoneOptions(job().zone || (ME.profile && ME.profile.zone))}</select></label>
+          <p class="small muted">Le llega solo a ${esc(first(APP.worker.full_name))}, por privado. Te responde con un presupuesto y se abre un chat nuevo.</p>
+          <button class="btn block" id="ngo">Enviar pedido</button>
+        </form>`);
+      const isDiag = bindKindPicker(m.el);
+      $("#nf", m.el).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = $("#ntitle", m.el).value.trim();
+        if (title.length < 5) return toast("Contá en pocas palabras qué necesitás");
+        const ok = await rpc("request_new_job", { p_application: A, p_trade: $("#nt", m.el).value, p_title: title, p_description: $("#ndesc", m.el).value.trim(), p_zone: $("#nz", m.el).value, p_needs_diagnosis: isDiag() }, "¡Pedido enviado!");
+        if (ok) m.close();
+      });
+    }
+
+    boot().catch((ex) => { console.error(ex); toast(friendlyError(ex)); });
+  </script>
+</body>
+</html>

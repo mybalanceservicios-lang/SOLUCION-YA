@@ -213,9 +213,10 @@
           if (!quote) return fail("Poné el precio.");
         }
         const go = $("#ago", m.el); go.disabled = true; go.textContent = "Enviando…";
-        const { error } = await sb.from("applications").insert({ job_id: job.id, worker_id: ME.user.id, initial_quote: quote, quote_type: qtype, quote_max: quoteMax, visit_credited: qtype === "visit" && $("#qcred", m.el).checked, availability: $("#avail", m.el).value.trim() || null, message: $("#msg", m.el).value.trim() });
+        const { data: ins, error } = await sb.from("applications").insert({ job_id: job.id, worker_id: ME.user.id, initial_quote: quote, quote_type: qtype, quote_max: quoteMax, visit_credited: qtype === "visit" && $("#qcred", m.el).checked, availability: $("#avail", m.el).value.trim() || null, message: $("#msg", m.el).value.trim() }).select("id").single();
         if (error) { err.textContent = friendlyError(error); err.hidden = false; go.disabled = false; go.textContent = "Enviar postulación"; return; }
-        m.close(); toast("¡Postulación enviada! Te avisamos cuando te respondan."); loadJobs();
+        m.close(); toast("¡Postulación enviada! Seguí la charla por el chat.");
+        setTimeout(() => { location.href = "chat.html?a=" + ins.id; }, 700);
       });
     }
 
@@ -272,7 +273,7 @@
         : "";
       const c = $("#composer"); if (c) c.addEventListener("click", newPostModal);
 
-      let q = sb.from("posts").select("id,body,media_urls,kind,created_at,trade_id,author_id,author:profiles(id,full_name,avatar_url,verification_status,zone,rating_avg,rating_count),post_likes(count)")
+      let q = sb.from("posts").select("id,body,media_urls,kind,created_at,trade_id,author_id,author:profiles(id,full_name,avatar_url,verification_status,zone,rating_avg,rating_count),post_likes(count),done_for,review:reviews(" + REVIEW_SELECT + ")")
         .order("created_at", { ascending: false }).limit(40);
       if (trade) q = q.eq("trade_id", trade);
       const { data, error } = await q;
@@ -300,6 +301,7 @@
               <small>${t ? `<i data-ic=${t.icon}></i> ` + esc(t.name) + " · " : ""}${esc(shortZone(a.zone))} · ${timeAgo(p.created_at)}</small></a>${follow}</div>
           ${p.body ? `<div class="post-body">${esc(p.body)}</div>` : '<div style="height:10px"></div>'}
           ${mediaHtml(p.media_urls)}
+          ${p.done_for ? `<div style="padding:0 16px 10px">${doneForHtml(p)}</div>` : ""}
           <div class="actions">
             <button class="act ${myLikes.has(p.id) ? "on" : ""}" data-like="${p.id}" data-n="${likes}">${myLikes.has(p.id) ? "<i data-ic=heart class=fill></i>" : "<i data-ic=heart></i>"} <span>${likes || ""}</span></button>
             <a class="act" href="perfil.html?id=${esc(a.id)}"><i data-ic=user></i> Ver perfil</a>
@@ -368,6 +370,13 @@
       if (!tab) tab = isWorker() ? "trabajos" : "publicaciones";
       setTab(tab === "trabajos" ? "trabajos" : "publicaciones");
       if (params.get("nuevo") && !isWorker()) newJobModal();
+      const jid = params.get("job");
+      if (jid && /^[0-9a-f-]{36}$/i.test(jid) && isWorker()) {
+        const { data: mine } = await sb.from("applications").select("id").eq("job_id", jid).eq("worker_id", ME.user.id).maybeSingle();
+        if (mine) { location.href = "chat.html?a=" + mine.id; return; }
+        const { data: j } = await sb.from("jobs").select("id,title,needs_diagnosis,status").eq("id", jid).maybeSingle();
+        if (j && j.status === "open") applyModal(j); else toast("Ese pedido ya no está disponible");
+      }
     })();
   </script>
 </body>
