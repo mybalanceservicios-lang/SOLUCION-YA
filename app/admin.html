@@ -138,7 +138,11 @@
       ]);
       if (error) return errBox(error);
       const ph = await phonesFor([...bs.flatMap((b) => [b.client_id, b.worker_id]), ...(direct || []).map((n) => n.user_id)]);
-      const row = (b, acts) => `<div class="row" data-id="${b.id}"><div class="txt">${bookingLines(b, ph)}</div><div class="acts">${acts}</div></div>`;
+      const { data: rcs } = bs.length ? await sb.from("payment_receipts").select("id,booking_id,path,mime,created_at").in("booking_id", bs.map((b) => b.id)).order("created_at") : { data: [] };
+      RECEIPTS = {};
+      (rcs || []).forEach((r) => (RECEIPTS[r.booking_id] = RECEIPTS[r.booking_id] || []).push(r));
+      const rcBtn = (b) => RECEIPTS[b.id] ? `<button class="btn sm ghost" data-rc="${b.id}"><i data-ic=receipt></i> Ver comprobante${RECEIPTS[b.id].length > 1 ? "s (" + RECEIPTS[b.id].length + ")" : ""}</button>` : "";
+      const row = (b, acts) => `<div class="row" data-id="${b.id}"><div class="txt">${bookingLines(b, ph)}</div><div class="acts">${rcBtn(b)}${acts}</div></div>`;
 
       const toNotify = bs.filter((b) => b.status === "paid" && !b.worker_notified_at);
       const toCollect = bs.filter((b) => b.status === "pending_payment")
@@ -152,7 +156,7 @@
         section("<i data-ic=bell></i> Avisar al profesional", "reservas pagadas", toNotify.map((b) => row(b,
           `${waToWorker(b, ph)}<button class="btn sm ghost" data-notified="${b.id}"><i data-ic=check></i> Avisado</button>`)), "Ninguna reserva sin avisar.") +
         section("<i data-ic=wallet></i> Reservas por cobrar", "confirmá cuando te llegue la transferencia", toCollect.map((b) => row(b,
-          `${b.client_reported_paid_at ? `<span class="badge ver">Cliente avisó que transfirió · ${timeAgo(b.client_reported_paid_at)}</span>` : '<span class="badge gray">Todavía no avisó</span>'}
+          `${b.client_reported_paid_at ? `<span class="badge ver">Subió comprobante · ${timeAgo(b.client_reported_paid_at)}</span>` : '<span class="badge gray">Sin comprobante todavía</span>'}
            <button class="btn sm" data-paid="${b.id}"><i data-ic=check></i> Confirmar pago</button>`)), "No hay reservas esperando pago.") +
         section("<i data-ic=triangle-alert></i> Reclamos y problemas", "", problems.map((b) => row(b,
           `<span class="small">${b.status === "disputed" ? "Reclamo" : "No se presentó"}${b.dispute_reason ? ": " + esc(b.dispute_reason) : ""}</span>
@@ -180,6 +184,7 @@
       };
       $$("[data-notified]").forEach((b) => b.addEventListener("click", () => upd(b.dataset.notified, { worker_notified_at: new Date().toISOString() }, b, "Avisado ✓")));
       body.insertAdjacentHTML("beforeend", cobroBox());
+      $$("[data-rc]").forEach((x) => x.addEventListener("click", () => receiptModal(x.dataset.rc)));
       bindCobro();
       $$("[data-paid]").forEach((b) => b.addEventListener("click", () => {
         const ref = prompt("Referencia de la transferencia (opcional):", "");
@@ -349,6 +354,24 @@
         if (error) return toast(friendlyError(error));
         $(`[data-r="${b.dataset.rdel}"]`, box).remove(); toast("Reseña borrada");
       }));
+    }
+
+    // ------------------------------------------------------------------ Comprobantes
+    let RECEIPTS = {};
+    async function receiptModal(bookingId) {
+      const list = RECEIPTS[bookingId] || [];
+      const { data, error } = await sb.storage.from("receipts").createSignedUrls(list.map((r) => r.path), 60 * 30);
+      if (error) return toast(friendlyError(error));
+      const url = Object.fromEntries((data || []).map((d) => [d.path, d.signedUrl]));
+      openModal("Comprobante de pago", list.map((r) => {
+        const u = url[r.path];
+        if (!u) return "";
+        const pdf = (r.mime || "").includes("pdf") || r.path.endsWith(".pdf");
+        return `<div style="margin-bottom:14px"><div class="small muted" style="margin-bottom:6px">Subido ${esc(timeAgo(r.created_at))}</div>
+          ${pdf ? `<a class="btn ghost block" href="${esc(u)}" target="_blank" rel="noopener"><i data-ic=file-text></i> Abrir PDF</a>`
+                : `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Comprobante" style="width:100%;border-radius:12px;border:1px solid var(--line)"></a>`}
+          <a class="small" href="${esc(u)}" target="_blank" rel="noopener" download>Descargar</a></div>`;
+      }).join("") || '<p class="muted">No hay comprobantes.</p>');
     }
 
     // ------------------------------------------------------------------ Datos de cobro

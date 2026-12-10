@@ -275,9 +275,9 @@
       switch (b.status) {
         case "pending_payment":
           return b.client_reported_paid_at
-            ? `<h3><i data-ic=clock></i> Estamos confirmando tu pago</h3><p>Avisaste que transferiste ${money(b.deposit_amount)}. Te confirmamos apenas nos llegue (suele ser en el día).</p>${money2(b)}
-               <div class="acts"><button class="btn ghost sm" data-a="pay">Ver datos de transferencia</button><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>`
-            : `<h3><i data-ic=wallet></i> Falta pagar la reserva</h3><p>${kindTxt} el <b>${esc(fmtWhen(b.scheduled_for))}</b>. Transferí la reserva para confirmarlo.</p>${money2(b)}
+            ? `<h3><i data-ic=clock></i> Estamos confirmando tu pago</h3><p>Recibimos tu comprobante por ${money(b.deposit_amount)}. Te confirmamos apenas verifiquemos la transferencia (suele ser en el día).</p>${money2(b)}
+               <div class="acts"><button class="btn ghost sm" data-a="pay">Datos y comprobante</button><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>`
+            : `<h3><i data-ic=wallet></i> Falta pagar la reserva</h3><p>${kindTxt} el <b>${esc(fmtWhen(b.scheduled_for))}</b>. Transferí la reserva y subí el comprobante para confirmarlo.</p>${money2(b)}
                <div class="acts"><button class="btn" data-a="pay"><i data-ic=wallet></i> Pagar ${money(b.deposit_amount)}</button><button class="btn ghost" data-a="cancel">Cancelar</button></div>`;
         case "paid":
           return `<h3><i data-ic=circle-check></i> ${kindTxt} confirmado</h3><p><b>${esc(fmtWhen(b.scheduled_for))}</b>${b.kind === "job" ? `. Le pagás ${money(b.balance_in_person)} en mano a ${esc(name)} cuando termine.` : "."}</p>
@@ -529,15 +529,43 @@
         ${CFG.payment_cbu ? `<div class="copy"><div><span class="small muted">CBU/CVU</span><br><b>${esc(CFG.payment_cbu)}</b></div><button class="btn ghost sm" data-copy="${esc(CFG.payment_cbu)}"><i data-ic=copy></i> Copiar</button></div>` : ""}
         <div class="copy"><div><span class="small muted">Monto</span><br><b>${money(b.deposit_amount)}</b></div><button class="btn ghost sm" data-copy="${Math.round(b.deposit_amount)}"><i data-ic=copy></i> Copiar</button></div>
         <p class="small muted" style="margin-top:10px">Titular: ${esc(CFG.payment_holder || "Solución Ya")}. La plata queda guardada hasta que el trabajo esté hecho. Si el profesional no aparece, te la devolvemos completa.</p>
-        ${b.client_reported_paid_at ? '<p class="alert info small">Ya nos avisaste que transferiste. Te confirmamos apenas llegue.</p>' : '<button class="btn block" id="paid" style="margin-top:12px"><i data-ic=check></i> Ya transferí</button>'}`);
+        <div class="receipt-box">
+          <div class="f-label" style="margin:14px 0 6px">${b.client_reported_paid_at ? "Ya subiste el comprobante. ¿Te pidieron otro?" : 'Después de transferir, subí el comprobante <span class="hint">(obligatorio)</span>'}</div>
+          <label class="btn ghost block" style="cursor:pointer" id="rcLbl"><i data-ic=paperclip></i> <span>Elegir captura o archivo (foto o PDF)</span>
+            <input type="file" id="rcFile" accept="image/*,application/pdf" hidden></label>
+          <div id="rcPrev" class="small muted" style="margin-top:8px"></div>
+        </div>
+        <button class="btn block" id="paid" style="margin-top:12px" disabled><i data-ic=check></i> ${b.client_reported_paid_at ? "Enviar comprobante" : "Ya transferí: enviar comprobante"}</button>`);
       $$("[data-copy]", m.el).forEach((x) => x.addEventListener("click", async () => {
         try { await navigator.clipboard.writeText(x.dataset.copy); toast("Copiado"); } catch (_) { toast(x.dataset.copy); }
       }));
-      const p = $("#paid", m.el);
-      if (p) p.addEventListener("click", async () => {
-        p.disabled = true;
-        const ok = await rpc("report_payment", { p_booking: b.id }, "¡Gracias! Te confirmamos apenas nos llegue.");
-        if (ok) m.close(); else p.disabled = false;
+      let file = null;
+      const p = $("#paid", m.el), prev = $("#rcPrev", m.el);
+      $("#rcFile", m.el).addEventListener("change", (e) => {
+        const f = e.target.files[0]; e.target.value = "";
+        if (!f) return;
+        const isPdf = f.type === "application/pdf";
+        if (!isPdf && !f.type.startsWith("image/")) return toast("Subí una foto, captura o PDF");
+        if (f.size > 10 * 1024 * 1024) return toast("El archivo es muy pesado (máximo 10 MB)");
+        file = f; p.disabled = false;
+        $("#rcLbl span", m.el).textContent = "Cambiar archivo";
+        prev.innerHTML = isPdf ? `<i data-ic=file-text></i> ${esc(f.name)}`
+          : `<img src="${URL.createObjectURL(f)}" alt="Comprobante" style="max-height:180px;border-radius:12px;display:block">`;
+      });
+      p.addEventListener("click", async () => {
+        if (!file) return toast("Subí el comprobante de la transferencia");
+        p.disabled = true; p.textContent = "Subiendo comprobante…";
+        try {
+          const isPdf = file.type === "application/pdf";
+          let blob = file, type = file.type, ext = isPdf ? "pdf" : (file.type.split("/")[1] || "jpg").replace(/[^a-z0-9]/g, "");
+          if (!isPdf) { try { blob = await compressImage(file, 2000, 0.88); type = "image/jpeg"; ext = "jpg"; } catch (_) { /* se sube el original */ } }
+          const path = `${b.id}/${uuid()}.${ext}`;
+          const up = await sb.storage.from("receipts").upload(path, blob, { contentType: type, upsert: false });
+          if (up.error) throw up.error;
+          const ok = await rpc("report_payment", { p_booking: b.id, p_receipt: path }, "¡Gracias! Recibimos el comprobante. Te confirmamos apenas verifiquemos el pago.");
+          if (ok) return m.close();
+        } catch (ex) { toast(friendlyError(ex)); }
+        p.disabled = false; p.textContent = "Reintentar";
       });
     }
 

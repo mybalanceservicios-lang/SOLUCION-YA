@@ -131,7 +131,8 @@ Sirve para inundaciones, cortes de luz, la heladera que no enfría o el aire que
 - **Favoritos:** guardar profesionales para volver a contratarlos.
 - **Cómo quedó:** cada postulación tiene su chat (`chat.html?a=…`), en tiempo real. Arriba hay un panel que dice qué sigue: reservar, pagar la reserva (alias + "Ya transferí"), "Tuve un problema", "No vino", cancelar, "Completar trabajo" (el profesional sube fotos y se publica en su perfil como "Trabajo hecho para: María G."), calificar con 4 puntajes (libera el pago) y "Volver a contratar". En el chat aparecen tarjetas de reserva, diagnóstico, trabajo terminado, reseña y pedido nuevo. Las fotos y videos del chat son privados (solo las ven los dos).
 - En el feed y en el perfil, cada trabajo hecho por la app muestra "Trabajo hecho para: X ★"; tocándolo se ve la reseña completa.
-- En el panel de admin: aviso "el cliente dice que transfirió" en las reservas por cobrar, y los datos de cobro (alias, titular, CBU) se editan desde ahí.
+- **Comprobante obligatorio:** para avisar que transfirió, el cliente tiene que subir la captura o el PDF del comprobante. Queda guardado en un archivo privado (solo lo ven el cliente y el admin) y en el panel aparece "Ver comprobante" en cada reserva.
+- En el panel de admin: aviso "el cliente subió el comprobante" en las reservas por cobrar, y los datos de cobro (alias, titular, CBU) se editan desde ahí.
 
 ## 7. Cómo evitar que arreglen por afuera
 
