@@ -1,6 +1,8 @@
 // ---------- Íconos (Lucide, licencia ISC) ----------
 // Se usan con <i data-ic="nombre"></i>: se reemplazan solos por el SVG.
 const ICONS = {
+"clipboard-list": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" /> <path d=\"M12 11h4\" /> <path d=\"M12 16h4\" /> <path d=\"M8 11h.01\" /> <path d=\"M8 16h.01\" />",
+"ban": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M4.929 4.929 19.07 19.071\" />",
 "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />",
 "receipt": "<path d=\"M12 17V7\" /> <path d=\"M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8\" /> <path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\" />",
 "arrow-left": "<path d=\"m12 19-7-7 7-7\" /> <path d=\"M19 12H5\" />",
@@ -425,7 +427,7 @@ function addressFieldsHtml(a, opts = {}) {
   a = a || {};
   return `<fieldset class="addr" style="border:0;padding:0;margin:0;display:grid;gap:12px">
     <div class="f-label" style="margin:0">Dirección del trabajo ${opts.optional ? '<span class="hint">(opcional por ahora)</span>' : ""}
-      <span class="hint" style="display:block"><i data-ic=lock></i> Solo la ve el profesional que reserves, cuando la reserva esté paga.</span></div>
+      <span class="alert info small" style="display:block;margin-top:6px;font-weight:500"><i data-ic=lock></i> <b>Por seguridad, tus datos no se comparten con nadie hasta el momento de la reserva.</b> Solo los ve el profesional que reserves, cuando la reserva esté paga.</span></div>
     <label class="f">Calle y número<input data-addr="street" maxlength="120" autocomplete="street-address" placeholder="Ej: Av. Cabildo 2450" value="${esc(a.street || "")}"></label>
     <div class="row2"><label class="f">Piso / depto <span class="hint">(opcional)</span><input data-addr="unit" maxlength="40" placeholder="Ej: 3° B" value="${esc(a.unit || "")}"></label>
       <label class="f">Entre calles <span class="hint">(opcional)</span><input data-addr="between_streets" maxlength="120" placeholder="Ej: Mendoza y Olazábal" value="${esc(a.between_streets || "")}"></label></div>

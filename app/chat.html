@@ -78,6 +78,39 @@
     .thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
     .copy { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--field); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
     .copy b { font-family: "Space Grotesk", sans-serif; font-size: 17px; word-break: break-all; }
+    .panel.ticket-wrap { background: transparent; box-shadow: none; padding: 0; max-height: 52vh; }
+    .ticket { position: relative; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 0 0 1.5px var(--line), 0 8px 24px rgba(20,32,46,.08); }
+    .ticket::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; border-radius: 18px 18px 0 0; background: repeating-linear-gradient(90deg, var(--brand) 0 14px, transparent 14px 20px); }
+    .tk-head { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 4px 0 8px; }
+    .tk-head .i { color: var(--brand); }
+    .tk-head b { white-space: nowrap; }
+    .tk-live { margin-left: auto; white-space: nowrap; font-size: 11.5px; font-weight: 700; color: var(--ok); background: var(--ok-soft); padding: 3px 8px; border-radius: 999px; }
+    .tk-rows > div { display: grid; grid-template-columns: 96px 1fr; gap: 2px 10px; padding: 6px 0; font-size: 14px; align-items: baseline; }
+    .tk-rows > div > span { color: var(--ink-2); }
+    .tk-rows > div > b { text-align: right; }
+    .tk-rows .tk-src, .tk-src { grid-column: 2; text-align: right; font-size: 11.5px; font-style: normal; color: var(--ink-3, #8A96A3); font-weight: 500; display: block; }
+    .tk-rows b .tk-src { display: block; }
+    .tk-cut { position: relative; border-top: 2px dashed var(--line); margin: 6px -16px; }
+    .tk-cut::before, .tk-cut::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg, #F6F2EC); box-shadow: inset 0 0 0 1.5px var(--line); }
+    .tk-cut::before { left: -8px; } .tk-cut::after { right: -8px; }
+    .tk-note { font-size: 12.5px; color: var(--ink-2); margin: 8px 0 0; display: flex; gap: 6px; align-items: flex-start; }
+    .tk-note .i { color: var(--ok); flex: none; margin-top: 1px; }
+    .ticket .acts { display: grid; gap: 8px; margin-top: 12px; }
+    .brief { background: #FFF7ED; border: 1.5px solid #FED7AA; border-radius: 16px; padding: 12px 14px; font-size: 13.5px; color: var(--ink); margin-bottom: 4px; }
+    .brief.w { background: #EFF6FF; border-color: #BFDBFE; }
+    .brief-h { display: flex; gap: 8px; align-items: center; font-size: 14.5px; margin-bottom: 4px; }
+    .brief-h .i { color: var(--brand); flex: none; }
+    .brief.w .brief-h .i { color: #2563EB; }
+    .brief p { margin: 4px 0 6px; color: var(--ink-2); }
+    .brief ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+    .brief li .i { width: 14px; height: 14px; vertical-align: -2px; }
+    .tk-toggle { border: 0; background: none; color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 2px 0 2px 8px; }
+    .ticket.min .tk-rows, .ticket.min .tk-cut, .ticket.min .tk-note, .ticket.min .tk-more, .ticket.min .tk-live { display: none; }
+    .tk-mini { display: none; font-size: 14px; color: var(--ink-2); margin: -2px 0 4px; }
+    .ticket.min .tk-mini { display: block; }
+    .ticket.min .acts { margin-top: 8px; }
+    .blocked { align-self: center; max-width: 88%; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #9F1239; background: #FFE4E6; border-radius: 12px; padding: 8px 12px; }
+    .blocked .i { flex: none; margin-top: 1px; }
     .addrbox { display: flex; gap: 10px; align-items: flex-start; background: var(--field); border-radius: 12px; padding: 10px 12px; margin-top: 8px; font-size: 14px; }
     .addrbox > .i { color: var(--brand); margin-top: 2px; flex: none; }
     .viewer { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 100; display: grid; place-items: center; }
@@ -92,7 +125,7 @@
   <script>
     const A = new URLSearchParams(location.search).get("a");
     const TZ = "America/Argentina/Buenos_Aires";
-    let APP = null, BK = [], MSGS = [], CFG = {}, ME_CLIENT = false, IS_ADMIN = false, OTHER = null, FAV = false, MY_REVIEWS = new Set(), S = {}, ADDR = null;
+    let APP = null, BK = [], MSGS = [], CFG = {}, ME_CLIENT = false, IS_ADMIN = false, OTHER = null, FAV = false, MY_REVIEWS = new Set(), S = {}, ADDR = null, HINTS = {}, FLAGS = {};
     const signed = {};
 
     // ------------------------------------------------------------ utilidades
@@ -139,7 +172,11 @@
       CFG = Object.fromEntries((cfg.data || []).map((r) => [r.key, r.value]));
       S = Object.fromEntries((st.data || []).map((r) => [r.key, Number(r.value)]));
       FAV = !!(fav.data && fav.data.length);
-      await Promise.all([loadBookings(), loadMessages()]);
+      await Promise.all([loadBookings(), loadMessages(), loadHints()]);
+      if (IS_ADMIN) {
+        const { data: fl } = await sb.from("chat_flags").select("message_id,original,reason").eq("application_id", A);
+        (fl || []).forEach((f) => (FLAGS[f.message_id] = f));
+      }
       renderShell();
       renderPanel();
       renderMessages(true);
@@ -156,6 +193,10 @@
       }
       const { data: ad } = await sb.from("job_addresses").select("*").eq("job_id", APP.job.id).maybeSingle();
       ADDR = ad || null;
+    }
+    async function loadHints() {
+      const { data } = await sb.rpc("chat_price_hints", { p_application: A });
+      HINTS = data || {};
     }
     async function loadMessages() {
       const { data } = await sb.from("messages").select("*").eq("application_id", A).order("created_at").limit(500);
@@ -178,6 +219,7 @@
           if (MSGS.some((m) => m.id === p.new.id)) return;
           await signMedia([p.new]);
           MSGS.push(p.new); renderMessages(true);
+          if (p.new.meta && (p.new.meta.amounts || p.new.meta.dates)) { await loadHints(); renderPanel(); }
           if (document.visibilityState === "visible") markRead();
           if (p.new.sender_id === null) { await loadBookings(); renderPanel(); }
         })
@@ -252,12 +294,8 @@
         if (!b) {
           if (APP.status === "rejected" || APP.status === "withdrawn") html = `<p>Esta postulación ya no está disponible.</p>`;
           else {
-            const visit = APP.quote_type === "visit";
-            html = `<h3><i data-ic=calendar></i> ${visit ? "Reservá la visita de diagnóstico" : `Reservá a ${esc(name)}`}</h3><p>${quoteSummary()}</p>
-              <p class="small" style="margin-top:6px">Pagás el ${Math.round((S.deposit_rate || .15) * 100)} % de reserva por transferencia${visit ? " (la visita se paga completa)" : " y el resto en mano"}. Si no se presenta, te devolvemos todo.</p>
-              <div class="acts"><button class="btn" data-a="book" data-kind="${visit ? "diagnosis" : "job"}"><i data-ic=calendar></i> ${visit ? "Reservar visita" : "Reservar"}</button>
-              ${visit ? '<button class="btn ghost" data-a="book" data-kind="job">Ya sé el precio del arreglo</button>' : ""}</div>`;
-            cls = "attn";
+            html = ticketHtml(true);
+            cls = "ticket-wrap";
           }
         } else if (diag && !jb && ["done_by_worker", "released"].includes(diag.status) && !diag.diag_outcome) {
           html = `<h3><i data-ic=search></i> ¿Pudieron obtener un diagnóstico concreto?</h3><p>${esc(name)} ya hizo la visita. Si saben qué hay que arreglar, poné el precio que acordaron y reservá el arreglo.</p>
@@ -270,6 +308,7 @@
       } else {
         html = workerPanel(b, diag, jb);
       }
+      if (!ME_CLIENT && !IS_ADMIN && !b && !(diag && ["done_by_worker", "released"].includes(diag.status))) cls = "ticket-wrap";
       box.innerHTML = html ? `<section class="panel ${cls}">${html}</section>` : "";
       $$("[data-a]", box).forEach((el) => el.addEventListener("click", () => panelAction(el.dataset.a, el.dataset)));
     }
@@ -310,6 +349,67 @@
       }
     }
 
+    // Lo que van acordando, armado con lo que se escribe en el chat
+    function ticketWhen() {
+      const dates = HINTS.last_dates || [];
+      if (!dates.length) return null;
+      const date = dates[dates.length - 1];
+      let time = null;
+      const msg = [...MSGS].reverse().find((m) => m.kind === "text" && m.meta && m.meta.dates && !m.meta.blocked);
+      if (msg) {
+        const r = /(?:a las|tipo|como a las|desde las|a partir de las)\s*(\d{1,2})(?:[:.](\d{2}))?|\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:hs|h|horas)\b/i.exec(msg.body || "");
+        if (r) {
+          const h = Number(r[1] || r[3]), mm = Number(r[2] || r[4] || 0);
+          if (h >= 7 && h <= 21) time = `${String(h).padStart(2, "0")}:${mm >= 15 && mm < 45 ? "30" : "00"}`;
+        }
+      }
+      return { date, time };
+    }
+    function ticketPrice() {
+      const visit = APP.quote_type === "visit";
+      if (!visit && HINTS.last_amount) return { value: Number(HINTS.last_amount), src: "lo hablado en el chat", chat: true };
+      if (visit) return { value: Number(APP.initial_quote), src: "visita de diagnóstico" };
+      if (APP.quote_type === "range") return { text: `${money(APP.initial_quote)} a ${money(APP.quote_max)}`, src: "estimado del presupuesto" };
+      return { value: Number(APP.initial_quote), src: "su presupuesto" };
+    }
+    let TK_MIN = (() => { try { return !!localStorage.getItem("tkmin"); } catch (e) { return false; } })();
+    function ticketHtml(forClient) {
+      const visit = APP.quote_type === "visit", pr = ticketPrice(), tw = ticketWhen();
+      const rate = S.deposit_rate || .15;
+      const dep = pr.value ? (visit ? pr.value : Math.round(pr.value * rate)) : null;
+      const whenTxt = tw ? (() => {
+        const d = new Date(`${tw.date}T12:00:00-03:00`);
+        return `${d.toLocaleDateString("es-AR", { weekday: "long", timeZone: TZ })} ${tw.date.slice(8)}/${tw.date.slice(5, 7)}${tw.time ? " a las " + tw.time : ""}`;
+      })() : null;
+      const other = forClient ? APP.worker : APP.job.client;
+      const addr = forClient
+        ? (ADDR ? `${esc(ADDR.street)}${ADDR.unit ? ", " + esc(ADDR.unit) : ""} <span class="tk-src"><i data-ic=lock></i> se comparte al reservar</span>` : '<span class="muted">Se pide al reservar</span> <span class="tk-src"><i data-ic=lock></i> privada hasta la reserva</span>')
+        : `${esc(shortZone(job().zone) || "—")} <span class="tk-src"><i data-ic=lock></i> la dirección exacta se comparte al reservar</span>`;
+      const mini = [pr.value ? money(pr.value) : null, whenTxt].filter(Boolean).join(" · ") || "Precio y día a coordinar";
+      return `<div class="ticket${TK_MIN ? " min" : ""}">
+        <div class="tk-head"><i data-ic=receipt></i> <b>Ticket del trabajo</b><span class="tk-live">en vivo</span><button class="tk-toggle" data-a="tktoggle" style="${TK_MIN ? "margin-left:auto" : ""}">${TK_MIN ? "Ver todo" : "Achicar"}</button></div>
+        <div class="tk-mini"><b class="num">${esc(mini)}</b></div>
+        <div class="tk-rows">
+          <div><span>Trabajo</span><b>${esc(job().title)}${visit ? ' <span class="badge diag">Diagnóstico</span>' : ""}</b></div>
+          <div><span>${forClient ? "Profesional" : "Cliente"}</span><b>${esc(other.full_name || "")}</b></div>
+          <div><span>Precio</span><b class="num">${pr.value ? money(pr.value) : pr.text}</b><em class="tk-src">${esc(pr.src)}</em></div>
+          <div><span>Día</span><b>${whenTxt ? esc(whenTxt) : '<span class="muted">A coordinar</span>'}</b>${whenTxt ? '<em class="tk-src">lo hablado en el chat</em>' : ""}</div>
+          <div><span>Lugar</span><b>${addr}</b></div>
+        </div>
+        <div class="tk-cut"></div>
+        <div class="tk-rows">
+          ${dep ? `<div><span>${visit ? "Se paga por la app" : `Reserva por la app (${Math.round(rate * 100)} %)`}</span><b class="num">${money(dep)}</b></div>
+          ${visit ? "" : `<div><span>En mano al terminar</span><b class="num">${money(pr.value - dep)}</b></div>`}` : `<div><span>Reserva por la app</span><b>${Math.round(rate * 100)} % del precio final</b></div>`}
+        </div>
+        <p class="tk-note"><i data-ic=shield-check></i> Si no se presenta, te devolvemos toda la reserva. La garantía cubre lo reservado por la app.</p>
+        ${forClient
+          ? `<div class="acts"><button class="btn block" data-a="book" data-kind="${visit ? "diagnosis" : "job"}"><i data-ic=calendar></i> ${visit ? "Reservar la visita" : "Reservar con estos datos"}</button>
+             ${visit ? '<button class="btn ghost block" data-a="book" data-kind="job">Ya sé el precio del arreglo</button>' : ""}</div>
+             <p class="small muted tk-more" style="margin-top:8px">¿Algo no coincide? Escribilo en el chat ("te lo dejo en 95 mil, el jueves a las 10") y el ticket se actualiza solo.</p>`
+          : `<p class="small muted tk-more" style="margin-top:10px">Cuando ${esc(first(other.full_name))} reserve, te avisamos. Si cambia algo, escribilo en el chat ("te lo dejo en 95 mil, el jueves a las 10") y el ticket se actualiza solo.</p>`}
+      </div>`;
+    }
+
     function addrBlock(mine) {
       if (!ADDR) return mine
         ? `<div class="alert warn small" style="margin-top:8px"><i data-ic=map-pin></i> Falta la dirección del trabajo. <button class="linkish" data-a="addr">Cargala acá</button></div>`
@@ -346,7 +446,7 @@
       if (!b) {
         if (diag && diag.diag_outcome === "no") return `<h3><i data-ic=search></i> Visita terminada</h3><p>${esc(name)} indicó que no se llegó a un diagnóstico concreto.</p>`;
         if (diag && ["done_by_worker", "released"].includes(diag.status)) return `<h3><i data-ic=clock></i> Esperando a ${esc(name)}</h3><p>Le preguntamos si pudieron llegar a un diagnóstico para reservar el arreglo. Si ya acordaron un precio, contáselo por acá.</p>`;
-        return `<h3><i data-ic=clock></i> Esperando la reserva</h3><p>Te postulaste con ${quoteSummary().replace(/<[^>]+>/g, "")}. Respondé las dudas de ${esc(name)} por acá; cuando reserve te avisamos.</p>`;
+        return ticketHtml(false);
       }
       if (diag && !jb && ["done_by_worker", "released"].includes(diag.status)) return workerPanel(null, diag, null);
       const kindTxt = b.kind === "diagnosis" ? "Visita de diagnóstico" : "Trabajo";
@@ -375,6 +475,7 @@
     async function panelAction(a, ds) {
       const b = activeOf("job") || activeOf("diagnosis");
       if (a === "book") return bookModal(ds.kind);
+      if (a === "tktoggle") { TK_MIN = !TK_MIN; try { localStorage.setItem("tkmin", TK_MIN ? "1" : ""); } catch (e) {} return renderPanel(); }
       if (a === "diagyes") return bookModal("job", activeOf("diagnosis"));
       if (a === "diagno") {
         if (!confirm("¿Confirmás que no se llegó a un diagnóstico concreto? La visita queda paga.")) return;
@@ -415,7 +516,8 @@
       const box = $("#msgs"); if (!box) return;
       const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
       let lastDay = "", html = "";
-      if (!MSGS.length) html = `<div class="sys">${ME_CLIENT ? `Escribile a ${esc(first(OTHER.full_name))} para sacarte dudas antes de reservar.` : `Presentate y contale a ${esc(first(OTHER.full_name))} cómo lo resolverías.`}<br><i data-ic=lock></i> Los teléfonos y redes se ocultan: todo se arregla por acá.</div>`;
+      if (!IS_ADMIN) html += briefHtml();
+      if (!MSGS.length) html += `<div class="sys">${ME_CLIENT ? `Escribile a ${esc(first(OTHER.full_name))} para sacarte dudas antes de reservar.` : `Presentate y contale a ${esc(first(OTHER.full_name))} cómo lo resolverías.`}<br><i data-ic=lock></i> Los teléfonos y redes se ocultan: todo se arregla por acá.</div>`;
       if (APP.message) html += `<div class="bub ${ME_CLIENT ? "them" : "me"}">${esc(APP.message)}<span class="t">postulación</span></div>`;
       for (const m of MSGS) {
         const d = dayLabel(m.created_at);
@@ -430,12 +532,28 @@
       if (scroll || atBottom) box.scrollTop = box.scrollHeight;
     }
 
+    function briefHtml() {
+      const n = esc(first(OTHER.full_name));
+      if (ME_CLIENT) return `<div class="brief"><div class="brief-h"><i data-ic=clipboard-list></i> <b>Antes de arrancar: contale bien qué necesitás</b></div>
+        <p>Cuanto más claro lo expliques, mejor te va a cotizar ${n} y más fácil es asegurarnos de que el trabajo quede como esperás. Si algo no quedó escrito acá, no podemos reclamarlo después.</p>
+        <ul>
+          <li><b>Qué pasa</b> y desde cuándo (ej: "el split no enfría y gotea").</li>
+          <li><b>Marca, modelo o medidas</b> si las sabés.</li>
+          <li><b>Fotos o un video corto</b> <i data-ic=paperclip></i> del problema y del lugar.</li>
+          <li><b>Qué esperás</b> al final: qué tiene que quedar hecho, materiales, terminaciones.</li>
+          <li><b>Cómo es el acceso</b>: altura, piso, escalera, si hay que mover algo, horarios.</li>
+        </ul></div>`;
+      return `<div class="brief w"><div class="brief-h"><i data-ic=clipboard-list></i> <b>Preguntá todo antes de cotizar</b></div>
+        <p>Pedile a ${n} fotos, medidas, marca o modelo, y confirmá qué tiene que quedar hecho. Lo que acuerden por escrito acá es lo que cuenta si hay un reclamo.</p></div>`;
+    }
+
     function msgHtml(m) {
       const mine = IS_ADMIN ? m.sender_id === APP.worker_id : m.sender_id === ME.user.id, t = `<span class="t">${hm(m.created_at)}</span>`;
       const meta = m.meta || {};
       const b = meta.booking_id && BK.find((x) => x.id === meta.booking_id);
       switch (m.kind) {
         case "text":
+          if (meta.blocked) return `<div class="blocked ${mine ? "me" : ""}"><i data-ic=ban></i> <span>${esc(m.body)}${IS_ADMIN && FLAGS[m.id] ? `<br><b>Original (solo admin):</b> “${esc(FLAGS[m.id].original)}”` : ""}</span></div>`;
           return `<div class="bub ${mine ? "me" : "them"}">${esc(m.body)}${t}${m.flagged ? '<span class="flag"><i data-ic=lock></i> Ocultamos datos de contacto</span>' : ""}</div>`;
         case "media": {
           const url = signed[m.media_url];
@@ -491,7 +609,9 @@
       if (error) return toast(friendlyError(error));
       ta.value = ""; ta.style.height = "auto";
       if (!MSGS.some((m) => m.id === data.id)) { MSGS.push(data); renderMessages(true); }
-      if (data.flagged) toast("Ocultamos datos de contacto: todo se arregla por la app.");
+      if (data.meta && data.meta.blocked) toast(data.meta.blocked === "contacto" ? "Bloqueamos tu mensaje: los datos de contacto no se comparten." : "Bloqueamos tu mensaje: en Solución Ya todo se arregla por la app.", 4500);
+      else if (data.flagged) toast("Ocultamos datos de contacto: todo se arregla por la app.");
+      if (data.meta && (data.meta.amounts || data.meta.dates)) { await loadHints(); renderPanel(); }
     }
 
     async function sendFile(f) {
@@ -533,7 +653,8 @@
     function bookModal(kind, diag) {
       const visit = kind === "diagnosis";
       const credit = diag && APP.visit_credited ? Number(diag.amount) : 0;
-      const pre = visit ? APP.initial_quote : (!diag && APP.quote_type === "fixed" ? APP.initial_quote : "");
+      const pre = visit ? APP.initial_quote : (HINTS.last_amount ? HINTS.last_amount : (!diag && APP.quote_type === "fixed" ? APP.initial_quote : ""));
+      const tw = ticketWhen();
       const minDate = new Date(Date.now() + 2 * 3600e3).toLocaleDateString("en-CA", { timeZone: TZ });
       const m = openModal(visit ? "Reservar visita de diagnóstico" : diag ? "Reservar el arreglo" : `Reservar a ${first(OTHER.full_name)}`, `
         <form class="form" id="bf" novalidate>
@@ -549,8 +670,8 @@
           <p class="small muted">El profesional ve el precio y puede cancelar si no es lo que acordaron. ${cancelPolicyLink()}</p>
           <button class="btn block" id="bgo">Reservar</button>
         </form>`);
-      let HINTS = {}, warned = "";
-      sb.rpc("chat_price_hints", { p_application: A }).then(({ data }) => { HINTS = data || {}; sum(); });
+      let warned = "";
+      sb.rpc("chat_price_hints", { p_application: A }).then(({ data }) => { if (data) HINTS = data; sum(); });
       const warnFor = (fullAmount) => {
         const out = [], d = $("#bd", m.el).value;
         if (!visit && HINTS.last_amount && fullAmount > 0 && fullAmount < HINTS.last_amount * 0.98)
@@ -572,6 +693,8 @@
         if (w) box.innerHTML = `<i data-ic=triangle-alert></i> ${w} Si no es lo que acordaron, corregilo: la garantía y la devolución cubren solo lo reservado por la app.`;
         return total;
       };
+      if (tw && tw.date >= minDate) $("#bd", m.el).value = tw.date;
+      if (tw && tw.time) { const o = [...$("#bt", m.el).options].find((x) => x.value === tw.time); if (o) $("#bt", m.el).value = tw.time; }
       sum(); const bp = $("#bp", m.el); if (bp) bp.addEventListener("input", sum);
       $("#bd", m.el).addEventListener("change", sum);
       $("#bf", m.el).addEventListener("submit", async (e) => {

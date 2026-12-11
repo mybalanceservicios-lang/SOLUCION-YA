@@ -440,3 +440,9 @@ Se ganan solas con el uso de la app y se muestran en el perfil y en las publicac
 - [ ] Servicio de mails para los avisos (Resend u otro).
 - [ ] Cuentas de Google Play y Apple Developer (si se empaqueta para las tiendas).
 - [ ] Probar el flujo completo con 5–10 profesionales reales.
+
+### Ticket en el chat, aviso inicial y bloqueo de "arreglar por fuera" (dic 2026)
+- **Ticket del trabajo** arriba del chat: se arma solo con lo que leen las reglas (último monto y día/hora hablados). Muestra el precio, el día, el lugar (con candado), la reserva y lo que se paga en mano, junto con el botón "Reservar con estos datos". Se puede achicar a una línea. El modal de reserva viene prellenado con esos datos.
+- **Aviso al inicio del chat**: al cliente le pide qué pasa, marca/modelo, fotos o video, qué espera al final y cómo es el acceso, y le aclara que si algo no quedó escrito no se puede reclamar. Al trabajador le pide que pregunte todo antes de cotizar.
+- **Dirección**: el formulario aclara que por seguridad no se comparte hasta la reserva.
+- **Bloqueo por palabras clave** (`private.offplatform_reason`): datos de contacto (WhatsApp, IG, "pasame tu número", "llamame"...) y arreglos por fuera ("sin la app", "por afuera", "cancelá y te lo hago", "más barato si me transferís"...). Cualquier mención de "comisión" también se bloquea. El mensaje se reemplaza por un aviso, el original queda en `chat_flags` (solo lo ve el admin) y se genera un aviso al admin, como máximo uno cada 6 h por conversación, con el conteo de reincidencia.
