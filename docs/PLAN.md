@@ -487,7 +487,7 @@ Se ganan solas con el uso de la app y se muestran en el perfil y en las publicac
 ### Metas y premios
 - Los premios entran a la billetera como movimiento `premio`, **pendientes** hasta 7 días sin reclamos; después quedan disponibles.
 - **Cargo por retiro: $600** (`withdrawal_fee`). Se muestra antes de confirmar y queda como movimiento de la billetera.
-- Para que un trabajo cuente: monto mínimo $40.000 (configurable), clientes distintos con DNI verificado que no compartan dirección, teléfono ni dispositivo con el profesional, trabajo terminado y reseñado, 7 días sin reclamos. Los trabajos de fundador al 0 % no cuentan. Máximo un premio de cada tipo por mes. Tope por premio: 50 % de la comisión que generaron esos trabajos. Presupuesto mensual: 15–20 % de la comisión cobrada, con alerta por mail al admin cuando se acerca al límite.
+- Para que un trabajo cuente: monto mínimo $40.000 (configurable), clientes distintos con DNI verificado que no compartan dirección, teléfono ni dispositivo con el profesional, trabajo terminado y reseñado, 7 días sin reclamos. Los trabajos de fundador al 0 % no cuentan. Máximo un premio de cada tipo por mes. Presupuesto mensual: 15–20 % de la comisión cobrada, con alerta por mail al admin cuando se acerca al límite.
 - Metas: 5 trabajos con clientes nuevos en el mes → $10.000; 5 recontrataciones en 90 días → $15.000; desafío de verano, 20 trabajos de diciembre a febrero → $50.000.
 - "Traé a tus clientes": link y código (por ejemplo SY-CARLOS23). Cuando el cliente invitado termina su primer trabajo con ese profesional, el profesional gana 1 trabajo sin comisión. Se cuenta cuántos clientes trae cada uno.
 - Invitar colegas: 1 mes sin comisión cuando el colega se verifica y termina su primer trabajo.
@@ -497,6 +497,6 @@ Se ganan solas con el uso de la app y se muestran en el perfil y en las publicac
 Todo lo que mueve plata (premios, cargo por retiro, 3 %, Pro, trabajos sin comisión) **se calcula en la base de datos** y queda como **movimientos de la billetera**. Nadie edita saldos a mano: las correcciones también son movimientos.
 
 ### Pendiente de definir (ver respuesta del 11/12)
-- Con el tope del 50 %, las metas no cierran con el monto mínimo (ver sección "Números" en la respuesta). Hay que subir el mínimo, bajar los premios o sacar el tope para esas metas.
+- ~~Tope del 50 % por premio~~: descartado (11/12), no era una decisión del dueño. Falta revisar los montos de recontrataciones y verano, que con el mínimo de $40.000 pueden dar pérdida.
 - Borrar las fotos de DNI a los 30 días contradice la decisión de **guardar todo**: por ahora se guardan.
 - Plan pago de Supabase: se posterga mientras se pueda (arranque con costo casi 0).
