@@ -132,6 +132,8 @@ Sirve para inundaciones, cortes de luz, la heladera que no enfría o el aire que
 - **Cómo quedó:** cada postulación tiene su chat (`chat.html?a=…`), en tiempo real. Arriba hay un panel que dice qué sigue: reservar, pagar la reserva (alias + "Ya transferí"), "Tuve un problema", "No vino", cancelar, "Completar trabajo" (el profesional sube fotos y se publica en su perfil como "Trabajo hecho para: María G."), calificar con 4 puntajes (libera el pago) y "Volver a contratar". En el chat aparecen tarjetas de reserva, diagnóstico, trabajo terminado, reseña y pedido nuevo. Las fotos y videos del chat son privados (solo las ven los dos).
 - En el feed y en el perfil, cada trabajo hecho por la app muestra "Trabajo hecho para: X ★"; tocándolo se ve la reseña completa.
 - **Comprobante obligatorio:** para avisar que transfirió, el cliente tiene que subir la captura o el PDF del comprobante. Queda guardado en un archivo privado (solo lo ven el cliente y el admin) y en el panel aparece "Ver comprobante" en cada reserva.
+- **Dirección privada (hecho el 11/12):** el cliente carga calle, piso/depto, entre calles e indicaciones al publicar o al reservar. El profesional solo ve el barrio hasta que la reserva está paga; ahí la dirección aparece en el panel y como tarjeta en el chat, con botón a Google Maps. Lo controla la base de datos, no solo la pantalla.
+- **Lectura del chat con reglas (hecho el 11/12):** se anotan los montos ("95 mil", "95k", "95 lucas", "$95.000", "lo dejo en 95000") y las fechas ("mañana", "el jueves", "11/12") que se mencionan. Al reservar: si el monto es menor a lo último que hablaron o la fecha no coincide, el cliente ve un aviso y tiene que confirmar; si igual queda distinto, aparece un "Ojo" en el chat para los dos y a vos te llega "Posible precio rebajado" con link al chat. En el panel, cada reserva tiene "Ver chat" (solo lectura para el admin).
 - En el panel de admin: aviso "el cliente subió el comprobante" en las reservas por cobrar, y los datos de cobro (alias, titular, CBU) se editan desde ahí.
 
 ## 7. Cómo evitar que arreglen por afuera
@@ -432,7 +434,7 @@ Se ganan solas con el uso de la app y se muestran en el perfil y en las publicac
 ## 21. Checklist antes de lanzar (recordatorio)
 
 - [ ] **Impuestos:** vas a facturar comisiones. Hablar con un contador sobre la categoría fiscal (**monotributo o responsable inscripto**), cómo facturar la comisión, IVA y qué pasa con la plata de las reservas que pasa por tu cuenta.
-- [ ] Términos y condiciones y política de privacidad definitivos (Ley 25.326).
+- [ ] Términos y condiciones y política de privacidad definitivos (Ley 25.326). Tienen que decir que **los chats se revisan automáticamente** (montos, fechas y datos de contacto) por seguridad y para evitar fraudes, y que **la garantía y la devolución cubren solo lo reservado por la app**.
 - [ ] Supabase: URL del sitio configurada, servicio de mails propio (SMTP), plan pago si hace falta (el gratis se pausa).
 - [ ] Alias/CBU de Solución Ya para recibir reservas.
 - [ ] Servicio de mails para los avisos (Resend u otro).

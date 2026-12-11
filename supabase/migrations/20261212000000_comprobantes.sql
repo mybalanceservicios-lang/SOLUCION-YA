@@ -20,6 +20,7 @@ begin
 end;
 $$;
 revoke execute on function private.receipt_folder(text, boolean) from public, anon;
+grant execute on function private.receipt_folder(text, boolean) to authenticated;
 
 drop policy if exists "comprobantes subir" on storage.objects;
 create policy "comprobantes subir" on storage.objects for insert to authenticated

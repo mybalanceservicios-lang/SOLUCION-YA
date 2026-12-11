@@ -104,7 +104,7 @@
     }
 
     // ---------------------------------------------------------------- Reservas
-    const BOOKING_SEL = "id,kind,status,client_reported_paid_at,diag_outcome,application_id,amount,deposit_amount,worker_fee,worker_advance,balance_in_person,scheduled_for,paid_at,worker_notified_at,refund_amount,refund_status,worker_compensation,cancelled_by,dispute_reason,auto_release_at,created_at,client_id,worker_id,fee_waived,is_repeat," +
+    const BOOKING_SEL = "id,kind,status,price_flag,chat_amount_hint,client_reported_paid_at,diag_outcome,application_id,amount,deposit_amount,worker_fee,worker_advance,balance_in_person,scheduled_for,paid_at,worker_notified_at,refund_amount,refund_status,worker_compensation,cancelled_by,dispute_reason,auto_release_at,created_at,client_id,worker_id,fee_waived,is_repeat," +
       "job:jobs(title,trade_id,zone),client:profiles!bookings_client_id_fkey(full_name,zone),worker:profiles!bookings_worker_id_fkey(full_name,zone)";
 
     function bookingLines(b, ph) {
@@ -142,7 +142,9 @@
       RECEIPTS = {};
       (rcs || []).forEach((r) => (RECEIPTS[r.booking_id] = RECEIPTS[r.booking_id] || []).push(r));
       const rcBtn = (b) => RECEIPTS[b.id] ? `<button class="btn sm ghost" data-rc="${b.id}"><i data-ic=receipt></i> Ver comprobante${RECEIPTS[b.id].length > 1 ? "s (" + RECEIPTS[b.id].length + ")" : ""}</button>` : "";
-      const row = (b, acts) => `<div class="row" data-id="${b.id}"><div class="txt">${bookingLines(b, ph)}</div><div class="acts">${rcBtn(b)}${acts}</div></div>`;
+      const FLAG = { precio_menor: "Precio menor a lo hablado", precio_revisar: "Revisar precio", fecha_distinta: "Fecha distinta al chat" };
+      const flagHtml = (b) => (b.price_flag || "").split(",").filter(Boolean).map((f) => `<span class="badge err">${FLAG[f] || f}${f === "precio_menor" && b.chat_amount_hint ? " · chat: " + money(b.chat_amount_hint) : ""}</span>`).join(" ");
+      const row = (b, acts) => `<div class="row" data-id="${b.id}"><div class="txt">${bookingLines(b, ph)}${b.price_flag ? `<div class="l" style="margin-top:4px">${flagHtml(b)}</div>` : ""}</div><div class="acts">${rcBtn(b)}<a class="btn sm ghost" href="chat.html?a=${esc(b.application_id)}"><i data-ic=message-circle></i> Ver chat</a>${acts}</div></div>`;
 
       const toNotify = bs.filter((b) => b.status === "paid" && !b.worker_notified_at);
       const toCollect = bs.filter((b) => b.status === "pending_payment")

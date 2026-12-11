@@ -420,6 +420,28 @@ document.addEventListener("click", (e) => {
   if (b) { try { reviewDetailModal(JSON.parse(b.dataset.review)); } catch (_) {} }
 });
 
+// ---------- Dirección del trabajo (privada hasta la reserva) ----------
+function addressFieldsHtml(a, opts = {}) {
+  a = a || {};
+  return `<fieldset class="addr" style="border:0;padding:0;margin:0;display:grid;gap:12px">
+    <div class="f-label" style="margin:0">Dirección del trabajo ${opts.optional ? '<span class="hint">(opcional por ahora)</span>' : ""}
+      <span class="hint" style="display:block"><i data-ic=lock></i> Solo la ve el profesional que reserves, cuando la reserva esté paga.</span></div>
+    <label class="f">Calle y número<input data-addr="street" maxlength="120" autocomplete="street-address" placeholder="Ej: Av. Cabildo 2450" value="${esc(a.street || "")}"></label>
+    <div class="row2"><label class="f">Piso / depto <span class="hint">(opcional)</span><input data-addr="unit" maxlength="40" placeholder="Ej: 3° B" value="${esc(a.unit || "")}"></label>
+      <label class="f">Entre calles <span class="hint">(opcional)</span><input data-addr="between_streets" maxlength="120" placeholder="Ej: Mendoza y Olazábal" value="${esc(a.between_streets || "")}"></label></div>
+    <label class="f">Indicaciones <span class="hint">(opcional)</span><input data-addr="notes" maxlength="300" placeholder="Ej: timbre B, hay perro, estacionar en la esquina" value="${esc(a.notes || "")}"></label>
+  </fieldset>`;
+}
+function readAddress(root) {
+  const v = (k) => { const el = root.querySelector(`[data-addr="${k}"]`); return el ? el.value.trim() : ""; };
+  return { street: v("street"), unit: v("unit") || null, between_streets: v("between_streets") || null, notes: v("notes") || null };
+}
+async function saveAddress(jobId, addr) {
+  const { error } = await sb.from("job_addresses").upsert({ job_id: jobId, ...addr, updated_at: new Date().toISOString() });
+  if (error) throw error;
+}
+function mapsUrl(a) { return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${a.street}, Buenos Aires, Argentina`); }
+
 // ---------- Modal simple ----------
 function openModal(title, bodyHtml) {
   const m = document.createElement("div");

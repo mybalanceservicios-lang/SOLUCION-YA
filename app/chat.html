@@ -78,6 +78,8 @@
     .thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
     .copy { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--field); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
     .copy b { font-family: "Space Grotesk", sans-serif; font-size: 17px; word-break: break-all; }
+    .addrbox { display: flex; gap: 10px; align-items: flex-start; background: var(--field); border-radius: 12px; padding: 10px 12px; margin-top: 8px; font-size: 14px; }
+    .addrbox > .i { color: var(--brand); margin-top: 2px; flex: none; }
     .viewer { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 100; display: grid; place-items: center; }
     .viewer img { max-width: 96vw; max-height: 90vh; }
   </style>
@@ -90,7 +92,7 @@
   <script>
     const A = new URLSearchParams(location.search).get("a");
     const TZ = "America/Argentina/Buenos_Aires";
-    let APP = null, BK = [], MSGS = [], CFG = {}, ME_CLIENT = false, OTHER = null, FAV = false, MY_REVIEWS = new Set(), S = {};
+    let APP = null, BK = [], MSGS = [], CFG = {}, ME_CLIENT = false, IS_ADMIN = false, OTHER = null, FAV = false, MY_REVIEWS = new Set(), S = {}, ADDR = null;
     const signed = {};
 
     // ------------------------------------------------------------ utilidades
@@ -126,7 +128,8 @@
       if (!app || !app.job) return notFound();
       APP = app;
       ME_CLIENT = app.job.client_id === ME.user.id;
-      OTHER = ME_CLIENT ? app.worker : app.job.client;
+      IS_ADMIN = !ME_CLIENT && app.worker_id !== ME.user.id;
+      OTHER = ME_CLIENT || IS_ADMIN ? app.worker : app.job.client;
       document.title = `${OTHER.full_name || "Chat"} · Solución Ya`;
       const [cfg, st, fav] = await Promise.all([
         sb.from("app_config").select("key,value"),
@@ -151,6 +154,8 @@
         const { data: rv } = await sb.from("reviews").select("booking_id").eq("reviewer_id", ME.user.id).in("booking_id", BK.map((b) => b.id));
         MY_REVIEWS = new Set((rv || []).map((r) => r.booking_id));
       }
+      const { data: ad } = await sb.from("job_addresses").select("*").eq("job_id", APP.job.id).maybeSingle();
+      ADDR = ad || null;
     }
     async function loadMessages() {
       const { data } = await sb.from("messages").select("*").eq("application_id", A).order("created_at").limit(500);
@@ -219,6 +224,10 @@
       const ta = $("#txt");
       ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; });
       ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); sendText(); } });
+      if (IS_ADMIN) {
+        $("#comp").outerHTML = `<div class="composer" style="justify-content:center"><span class="small muted"><i data-ic=lock></i> Vista de admin: ${esc(APP.job.client.full_name || "Cliente")} y ${esc(APP.worker.full_name || "Profesional")}. Solo lectura.</span></div>`;
+        return;
+      }
       $("#comp").addEventListener("submit", (e) => { e.preventDefault(); sendText(); });
       $("#attach").addEventListener("click", () => $("#file").click());
       $("#file").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) sendFile(f); });
@@ -237,7 +246,9 @@
       const diag = activeOf("diagnosis"), jb = activeOf("job"), b = jb || diag;
       let html = "", cls = "";
 
-      if (ME_CLIENT) {
+      if (IS_ADMIN) {
+        html = adminPanel(b);
+      } else if (ME_CLIENT) {
         if (!b) {
           if (APP.status === "rejected" || APP.status === "withdrawn") html = `<p>Esta postulación ya no está disponible.</p>`;
           else {
@@ -281,6 +292,7 @@
                <div class="acts"><button class="btn" data-a="pay"><i data-ic=wallet></i> Pagar ${money(b.deposit_amount)}</button><button class="btn ghost" data-a="cancel">Cancelar</button></div>`;
         case "paid":
           return `<h3><i data-ic=circle-check></i> ${kindTxt} confirmado</h3><p><b>${esc(fmtWhen(b.scheduled_for))}</b>${b.kind === "job" ? `. Le pagás ${money(b.balance_in_person)} en mano a ${esc(name)} cuando termine.` : "."}</p>
+            ${addrBlock(true)}
             <div class="acts">${canNoShow ? '<button class="btn ghost sm" data-a="noshow">No vino</button>' : ""}<button class="btn ghost sm" data-a="problem">Tuve un problema</button><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>
             <p class="small" style="margin-top:8px">${cancelPolicyLink("Reglas de cancelación")}</p>`;
         case "done_by_worker":
@@ -296,6 +308,37 @@
         case "no_show_reported": return `<h3><i data-ic=triangle-alert></i> Avisaste que no vino</h3><p>${esc(name)} tiene 24 h para responder. Si no, te devolvemos toda la reserva.</p>`;
         default: return "";
       }
+    }
+
+    function addrBlock(mine) {
+      if (!ADDR) return mine
+        ? `<div class="alert warn small" style="margin-top:8px"><i data-ic=map-pin></i> Falta la dirección del trabajo. <button class="linkish" data-a="addr">Cargala acá</button></div>`
+        : `<p class="small muted" style="margin-top:8px"><i data-ic=map-pin></i> Le pedimos la dirección al cliente. Te avisamos por acá apenas la cargue.</p>`;
+      return `<div class="addrbox"><i data-ic=map-pin></i><div><b>${esc(ADDR.street)}${ADDR.unit ? ", " + esc(ADDR.unit) : ""}</b>
+        ${ADDR.between_streets ? `<div class="small muted">Entre ${esc(ADDR.between_streets)}</div>` : ""}${ADDR.notes ? `<div class="small muted">${esc(ADDR.notes)}</div>` : ""}
+        <div style="margin-top:4px"><a href="${esc(mapsUrl(ADDR))}" target="_blank" rel="noopener" class="small">Abrir en Google Maps</a>${mine ? ' · <button class="linkish small" data-a="addr">Editar</button>' : ""}</div></div></div>`;
+    }
+
+    function adminPanel(b) {
+      if (!b) return `<h3><i data-ic=lock></i> Vista de admin</h3><p>Todavía no hay reserva en esta conversación.</p>`;
+      const flags = (b.price_flag || "").split(",").filter(Boolean);
+      const FL = { precio_menor: "Precio menor a lo que hablaron", precio_revisar: "Revisar precio", fecha_distinta: "Fecha distinta a la del chat" };
+      return `<h3><i data-ic=lock></i> Vista de admin · ${esc(b.status)}</h3>
+        <div class="kv"><b>Reserva</b><span class="num">${money(b.amount)}</span>${b.chat_amount_hint ? `<b>Hablado en el chat</b><span class="num">${money(b.chat_amount_hint)}</span>` : ""}<b>Fecha</b><span>${esc(fmtWhen(b.scheduled_for))}</span></div>
+        ${flags.length ? `<p style="margin-top:8px">${flags.map((f) => `<span class="badge err">${FL[f] || f}</span>`).join(" ")}</p>` : ""}
+        ${ADDR ? `<p class="small" style="margin-top:8px"><i data-ic=map-pin></i> ${esc(ADDR.street)}${ADDR.unit ? ", " + esc(ADDR.unit) : ""}</p>` : '<p class="small muted" style="margin-top:8px">Sin dirección cargada.</p>'}`;
+    }
+
+    function addrModal(after) {
+      const m = openModal("Dirección del trabajo", `<form class="form" id="af" novalidate>${addressFieldsHtml(ADDR)}<button class="btn block">Guardar dirección</button></form>`);
+      $("#af", m.el).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const a = readAddress(m.el);
+        if (a.street.length < 3) return toast("Poné la calle y el número");
+        try { await saveAddress(APP.job.id, a); } catch (ex) { return toast(friendlyError(ex)); }
+        ADDR = { job_id: APP.job.id, ...a }; m.close(); toast("Dirección guardada"); renderPanel();
+        if (after) after();
+      });
     }
 
     function workerPanel(b, diag, jb) {
@@ -314,6 +357,7 @@
             <div class="acts"><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>`;
         case "paid":
           return `<h3><i data-ic=calendar></i> ${kindTxt} confirmado</h3><p><b>${esc(fmtWhen(b.scheduled_for))}</b>${job().zone ? " · " + esc(shortZone(job().zone)) : ""}</p>
+            ${addrBlock(false)}
             <div class="kv"><b>Total</b><span class="num">${money(b.amount)}</span>${b.kind === "job" ? `<b>Te paga en mano</b><span class="num">${money(b.balance_in_person)}</span>` : ""}<b>A tu billetera al terminar</b><span class="num">${money(adv)}</span></div>
             <div class="acts"><button class="btn" data-a="complete"><i data-ic=camera></i> ${b.kind === "job" ? "Completar trabajo" : "Terminé la visita"}</button><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>`;
         case "done_by_worker":
@@ -342,6 +386,7 @@
       if (a === "review") return reviewModal(BK.find((x) => x.id === ds.b) || b);
       if (a === "complete") return completeModal(b);
       if (a === "newjob") return newJobModal();
+      if (a === "addr") return addrModal();
       if (a === "noshow") {
         if (!confirm(`¿Confirmás que ${first(OTHER.full_name)} no vino? Tiene 24 h para responder.`)) return;
         return rpc("report_no_show", { p_booking: b.id }, "Avisamos al profesional");
@@ -386,7 +431,7 @@
     }
 
     function msgHtml(m) {
-      const mine = m.sender_id === ME.user.id, t = `<span class="t">${hm(m.created_at)}</span>`;
+      const mine = IS_ADMIN ? m.sender_id === APP.worker_id : m.sender_id === ME.user.id, t = `<span class="t">${hm(m.created_at)}</span>`;
       const meta = m.meta || {};
       const b = meta.booking_id && BK.find((x) => x.id === meta.booking_id);
       switch (m.kind) {
@@ -417,6 +462,13 @@
             <div><span class="stars">${starsTxt(meta.stars || 0)}</span> <b class="num">${String(meta.stars || "").replace(".", ",")}</b></div>
             ${m.body ? `<p style="margin:6px 0 0">“${esc(m.body)}”</p>` : ""}
             <div class="donefor"><span>Trabajo hecho para: <b>${esc(first(APP.job.client.full_name))}</b></span><button class="linkish" data-showrev="${esc(meta.review_id)}">Ver reseña</button></div></div>`;
+        case "address": {
+          const a = { street: meta.street || m.body, unit: meta.unit, between_streets: meta.between, notes: meta.notes };
+          return `<div class="cardm"><div class="h"><i data-ic=map-pin></i> Dirección del trabajo</div>
+            <div><b>${esc(a.street)}${a.unit ? ", " + esc(a.unit) : ""}</b></div>
+            ${a.between_streets ? `<div class="small muted">Entre ${esc(a.between_streets)}</div>` : ""}${a.notes ? `<div class="small muted">${esc(a.notes)}</div>` : ""}
+            <a class="btn ghost block sm" style="margin-top:10px" href="${esc(mapsUrl(a))}" target="_blank" rel="noopener"><i data-ic=map-pin></i> Abrir en Google Maps</a></div>`;
+        }
         case "job_request":
           return `<div class="cardm"><div class="h"><i data-ic=send></i> Pedido nuevo${meta.needs_diagnosis ? ' <span class="badge diag">Diagnóstico</span>' : ""}</div><div>${esc(m.body)}</div>
             ${!ME_CLIENT ? `<a class="btn block sm" style="margin-top:10px" href="index.html?tab=trabajos&job=${esc(meta.job_id)}">Ver pedido y presupuestar</a>` : '<div class="small muted" style="margin-top:6px">Le avisamos. Cuando te presupueste, se abre un chat nuevo.</div>'}</div>`;
@@ -492,18 +544,36 @@
             <div class="phone"><span>$</span><input id="bp" class="num" inputmode="numeric" value="${pre ? Math.round(pre) : ""}" placeholder="${APP.quote_type === "range" ? Math.round(APP.initial_quote) : ""}"></div>
             <span class="hint">${APP.quote_type === "range" && !diag ? `Su estimado era de ${money(APP.initial_quote)} a ${money(APP.quote_max)}. Poné el precio final que hablaron.` : ""}${credit ? `Se descuenta la visita que ya pagaste (${money(credit)}).` : ""}</span></label>`}
           <div class="card" style="padding:12px;background:var(--field);box-shadow:none" id="bsum"></div>
+          <p class="alert warn small" id="bwarn" hidden></p>
+          ${addressFieldsHtml(ADDR)}
           <p class="small muted">El profesional ve el precio y puede cancelar si no es lo que acordaron. ${cancelPolicyLink()}</p>
           <button class="btn block" id="bgo">Reservar</button>
         </form>`);
+      let HINTS = {}, warned = "";
+      sb.rpc("chat_price_hints", { p_application: A }).then(({ data }) => { HINTS = data || {}; sum(); });
+      const warnFor = (fullAmount) => {
+        const out = [], d = $("#bd", m.el).value;
+        if (!visit && HINTS.last_amount && fullAmount > 0 && fullAmount < HINTS.last_amount * 0.98)
+          out.push(`En el chat hablaron de <b>${money(HINTS.last_amount)}</b> y estás reservando por ${money(fullAmount)}.`);
+        if (!visit && d && (HINTS.last_dates || []).length && !HINTS.last_dates.includes(d)) {
+          const ld = HINTS.last_dates[HINTS.last_dates.length - 1].split("-");
+          out.push(`En el chat mencionaron el <b>${ld[2]}/${ld[1]}</b> y elegiste otro día.`);
+        }
+        return out.join(" ");
+      };
       const sum = () => {
         let total = visit ? Number(APP.initial_quote) : Number(($("#bp", m.el) || { value: "" }).value.replace(/\D/g, ""));
         if (credit) total -= credit;
         const dep = visit ? total : Math.round(total * (S.deposit_rate || .15));
         $("#bsum", m.el).innerHTML = total > 0 ? `<div class="kv" style="margin:0">${credit ? `<b>Arreglo (sin la visita)</b><span class="num">${money(total)}</span>` : `<b>Total</b><span class="num">${money(total)}</span>`}
           <b>Pagás ahora (reserva)</b><span class="num">${money(dep)}</span>${visit ? "" : `<b>En mano al terminar</b><span class="num">${money(total - dep)}</span>`}</div>` : '<span class="small muted">Poné el precio para ver cuánto pagás ahora.</span>';
+        const w = warnFor(total + credit), box = $("#bwarn", m.el);
+        box.hidden = !w;
+        if (w) box.innerHTML = `<i data-ic=triangle-alert></i> ${w} Si no es lo que acordaron, corregilo: la garantía y la devolución cubren solo lo reservado por la app.`;
         return total;
       };
       sum(); const bp = $("#bp", m.el); if (bp) bp.addEventListener("input", sum);
+      $("#bd", m.el).addEventListener("change", sum);
       $("#bf", m.el).addEventListener("submit", async (e) => {
         e.preventDefault();
         const d = $("#bd", m.el).value, t = $("#bt", m.el).value;
@@ -512,8 +582,15 @@
         if (!visit && !(total > 0)) return toast("Poné el precio que acordaron");
         const when = new Date(`${d}T${t}:00-03:00`);
         if (when.getTime() < Date.now() + 3600e3) return toast("Elegí un horario futuro");
-        const go = $("#bgo", m.el); go.disabled = true; go.textContent = "Reservando…";
+        const addr = readAddress(m.el);
+        if (addr.street.length < 3) return toast("Poné la dirección del trabajo (calle y número)");
+        const go = $("#bgo", m.el);
         const amount = visit ? APP.initial_quote : total + credit;
+        const w = warnFor(amount);
+        if (w && warned !== w) { warned = w; go.textContent = "Está bien, reservar igual"; $("#bwarn", m.el).scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+        go.disabled = true; go.textContent = "Reservando…";
+        try { await saveAddress(APP.job.id, addr); ADDR = { job_id: APP.job.id, ...addr }; }
+        catch (ex) { go.disabled = false; go.textContent = "Reservar"; return toast(friendlyError(ex)); }
         const res = await rpc("create_booking", { p_application: A, p_amount: amount, p_when: when.toISOString(), p_kind: kind });
         if (!res) { go.disabled = false; go.textContent = "Reservar"; return; }
         m.close(); payModal(activeOf(kind));
@@ -663,6 +740,7 @@
           <label class="f">¿Qué necesitás? <input id="ntitle" maxlength="90" placeholder="Ej: Service del split del living"></label>
           <label class="f">Detalles <textarea id="ndesc" maxlength="1200" placeholder="Contá qué pasa, cuándo lo necesitás…"></textarea></label>
           <label class="f">Zona <select id="nz">${zoneOptions(job().zone || (ME.profile && ME.profile.zone))}</select></label>
+          ${addressFieldsHtml(ADDR, { optional: true })}
           <p class="small muted">Le llega solo a ${esc(first(APP.worker.full_name))}, por privado. Te responde con un presupuesto y se abre un chat nuevo.</p>
           <button class="btn block" id="ngo">Enviar pedido</button>
         </form>`);
@@ -671,8 +749,11 @@
         e.preventDefault();
         const title = $("#ntitle", m.el).value.trim();
         if (title.length < 5) return toast("Contá en pocas palabras qué necesitás");
-        const ok = await rpc("request_new_job", { p_application: A, p_trade: $("#nt", m.el).value, p_title: title, p_description: $("#ndesc", m.el).value.trim(), p_zone: $("#nz", m.el).value, p_needs_diagnosis: isDiag() }, "¡Pedido enviado!");
-        if (ok) m.close();
+        const addr = readAddress(m.el);
+        const newId = await rpc("request_new_job", { p_application: A, p_trade: $("#nt", m.el).value, p_title: title, p_description: $("#ndesc", m.el).value.trim(), p_zone: $("#nz", m.el).value, p_needs_diagnosis: isDiag() }, "¡Pedido enviado!");
+        if (!newId) return;
+        if (addr.street.length >= 3 && typeof newId === "string") await saveAddress(newId, addr).catch(() => null);
+        m.close();
       });
     }
 

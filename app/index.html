@@ -233,6 +233,7 @@
           <div><div class="f-label">Fotos <span class="hint">(opcional, ayudan a presupuestar)</span></div>
             <div class="uploads" id="jup">${[0, 1, 2, 3].map((i) => `<label class="up"><i data-ic=camera></i><input type="file" accept="image/*" data-i="${i}" aria-label="Foto ${i + 1}"></label>`).join("")}</div></div>
           <label class="f">Zona <select id="jzone">${zoneOptions(ME.profile.zone)}</select></label>
+          ${addressFieldsHtml(null, { optional: true })}
           <label class="f">¿Para cuándo? <input id="jdate" type="date" min="${new Date().toISOString().slice(0, 10)}"></label>
           <p class="alert info small"><i data-ic=message-circle></i> No hace falta que sepas el precio: los profesionales te mandan su presupuesto (un estimado o un precio fijo) y elegís.</p>
           <p class="small muted">Reservás pagando el 15 % por la app y el resto se lo pagás en mano. Si el profesional no aparece, se te devuelve toda la reserva. ${cancelPolicyLink()}</p>
@@ -253,13 +254,16 @@
         if (!t) return show("Elegí el oficio.");
         if (title.length < 5) return show("Escribí un título un poco más claro.");
         if (!zone) return show("Elegí la zona.");
+        const addr = readAddress(m.el);
+        if (addr.street && addr.street.length < 3) return show("Revisá la dirección.");
         const go = $("#jgo", m.el); go.disabled = true;
         try {
           const urls = [], fs = files.filter(Boolean);
           for (let i = 0; i < fs.length; i++) { go.textContent = `Subiendo fotos (${i + 1}/${fs.length})…`; urls.push(await uploadImage("media", fs[i], "pedido")); }
           go.textContent = "Publicando…";
-          const { error } = await sb.from("jobs").insert({ client_id: ME.user.id, trade_id: t, title, description: $("#jdesc", m.el).value.trim(), zone, desired_date: $("#jdate", m.el).value || null, needs_diagnosis: isDiag(), media_urls: urls });
+          const { data: nj, error } = await sb.from("jobs").insert({ client_id: ME.user.id, trade_id: t, title, description: $("#jdesc", m.el).value.trim(), zone, desired_date: $("#jdate", m.el).value || null, needs_diagnosis: isDiag(), media_urls: urls }).select("id").single();
           if (error) throw error;
+          if (addr.street) await saveAddress(nj.id, addr).catch(() => toast("El pedido se publicó, pero no pudimos guardar la dirección. La podés cargar al reservar."));
           m.close(); toast("¡Pedido publicado! Te avisamos cuando lleguen postulaciones."); loadJobs();
         } catch (ex) { show(friendlyError(ex)); go.disabled = false; go.textContent = "Publicar pedido"; }
       });
