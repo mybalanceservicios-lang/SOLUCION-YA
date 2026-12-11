@@ -73,13 +73,13 @@
     function setProgress(i, total) {
       $("#progress").innerHTML = Array.from({ length: total }, (_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("");
     }
-    function stepsFor(role) { return role === "worker" ? ["tipo", "cuenta", "datos", "fotos", "verificacion", "listo"] : ["tipo", "cuenta", "datos", "listo"]; }
+    function stepsFor(role) { return role === "worker" ? ["tipo", "cuenta", "datos", "fotos", "servicios", "verificacion", "listo"] : ["tipo", "cuenta", "datos", "listo"]; }
     function showStep(name) {
       const steps = stepsFor(state.role || "client");
       setProgress(Math.max(0, steps.indexOf(name)), steps.length);
       $("#footNote").hidden = !!ME;
       window.scrollTo(0, 0);
-      ({ tipo: stepTipo, cuenta: stepCuenta, confirmar: stepConfirmar, datos: stepDatos, fotos: stepFotos, verificacion: stepVerificacion, listo: stepListo })[name]();
+      ({ tipo: stepTipo, cuenta: stepCuenta, confirmar: stepConfirmar, datos: stepDatos, fotos: stepFotos, servicios: stepServicios, verificacion: stepVerificacion, listo: stepListo })[name]();
     }
     function showErr(el, msg) { el.textContent = msg; el.hidden = !msg; if (msg) el.scrollIntoView({ block: "center", behavior: "smooth" }); }
     function age(dateStr) {
@@ -265,11 +265,11 @@
       const preview = (box, file) => { const url = URL.createObjectURL(file); const old = $("img", box); if (old) old.remove(); box.insertAdjacentHTML("afterbegin", `<img src="${url}" alt="">`); box.classList.add("done"); };
       $("#avIn").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { picked.avatar = f; preview($("#avBox"), f); } });
       $$("#works input").forEach((inp) => inp.addEventListener("change", (e) => { const f = e.target.files[0]; if (f) { picked.works[inp.dataset.i] = f; preview(inp.parentElement, f); } }));
-      $("#skip").addEventListener("click", () => { localStorage.setItem("sy_fotos_vistas", "1"); showStep("verificacion"); });
+      $("#skip").addEventListener("click", () => { localStorage.setItem("sy_fotos_vistas", "1"); showStep("servicios"); });
       $("#go").addEventListener("click", async () => {
         const err = $("#err"); showErr(err, "");
         const works = picked.works.filter(Boolean);
-        if (!picked.avatar && !works.length) { localStorage.setItem("sy_fotos_vistas", "1"); return showStep("verificacion"); }
+        if (!picked.avatar && !works.length) { localStorage.setItem("sy_fotos_vistas", "1"); return showStep("servicios"); }
         const go = $("#go"); go.disabled = true;
         try {
           if (picked.avatar) {
@@ -284,10 +284,29 @@
             if (r.error) throw r.error;
           }
           localStorage.setItem("sy_fotos_vistas", "1");
-          await refresh(); showStep("verificacion");
+          await refresh(); showStep("servicios");
         } catch (ex) { showErr(err, friendlyError(ex)); }
         finally { go.disabled = false; go.textContent = "Guardar y seguir"; }
       });
+    }
+
+    // ---------- Paso: servicios fijos ----------
+    async function stepServicios() {
+      const { data } = await sb.from("worker_services").select("*").eq("worker_id", ME.user.id).order("created_at");
+      const list = data || [];
+      stage.innerHTML = `
+        <div class="step-head"><small>Trabajo fijo</small><h1>¿Ofrecés servicios con precio fijo?</h1>
+          <p>Por ejemplo: mantenimiento mensual de pileta, corte de pasto cada 15 días o un service de split. Aparecen en tu perfil y el cliente los pide en un toque, sin esperar presupuesto. Los planes mensuales te aseguran trabajo todos los meses.</p></div>
+        ${list.length ? `<div class="svcs" style="margin-bottom:12px">${list.map((s) => serviceCardHtml(s, { own: true })).join("")}</div>` : ""}
+        <div class="form">
+          <button class="btn ${list.length ? "ghost" : ""} block" id="svAdd"><i data-ic=plus></i> ${list.length ? "Agregar otro servicio" : "Crear mi primer servicio"}</button>
+          <button class="btn ${list.length ? "" : "ghost"} block" id="go">${list.length ? "Seguir" : "Lo hago después"}</button>
+          <p class="small muted center">Podés crear más cuando quieras desde tu perfil.</p>
+        </div>`;
+      const again = () => stepServicios();
+      $("#svAdd").addEventListener("click", () => serviceFormModal(null, state.trades, again));
+      $$("[data-svc-edit]").forEach((b) => b.addEventListener("click", () => serviceFormModal(list.find((s) => s.id === b.dataset.svcEdit), state.trades, again)));
+      $("#go").addEventListener("click", () => { localStorage.setItem("sy_servicios_vistos", "1"); showStep("verificacion"); });
     }
 
     // ---------- Paso 5: verificación de identidad ----------
@@ -408,7 +427,8 @@
       if (wanted === "datos") return showStep("datos");
       if (w && wanted === "verificacion") return showStep("verificacion");
       if (w && wanted === "fotos") return showStep("fotos");
-      if (w && !p.onboarding_done) return showStep(localStorage.getItem("sy_fotos_vistas") ? "verificacion" : "fotos");
+      if (w && wanted === "servicios") return showStep("servicios");
+      if (w && !p.onboarding_done) return showStep(!localStorage.getItem("sy_fotos_vistas") ? "fotos" : !localStorage.getItem("sy_servicios_vistos") ? "servicios" : "verificacion");
       showStep("listo");
     }
     sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" && !ME) boot(); });

@@ -160,7 +160,7 @@
       if (!A || !/^[0-9a-f-]{36}$/i.test(A)) return notFound();
       const { data: app } = await sb.from("applications")
         .select("id,status,initial_quote,quote_type,quote_max,visit_credited,availability,message,created_at,worker_id," +
-          "job:jobs(id,title,trade_id,zone,needs_diagnosis,client_id,description,status,client:profiles!jobs_client_id_fkey(id,full_name,avatar_url,verification_status,zone))," +
+          "job:jobs(id,title,trade_id,zone,needs_diagnosis,client_id,description,status,service:worker_services(id,title,price,frequency,description,active),client:profiles!jobs_client_id_fkey(id,full_name,avatar_url,verification_status,zone))," +
           "worker:profiles!applications_worker_id_fkey(id,full_name,avatar_url,verification_status,rating_avg,rating_count,zone)")
         .eq("id", A).maybeSingle();
       if (!app || !app.job) return notFound();
@@ -324,19 +324,27 @@
         ${b.kind === "job" ? `<b>En mano el día del trabajo</b><span class="num">${money(b.balance_in_person)}</span>` : ""}</div>`;
     }
 
+    function priceStateHtml(b) {
+      if (b.kind !== "job" || !["pending_payment", "paid"].includes(b.status)) return "";
+      const name = esc(first(OTHER.full_name));
+      if (b.worker_price_ok === true) return `<p class="small" style="margin-top:6px;color:var(--ok)"><i data-ic=circle-check></i> ${name} confirmó el precio de ${money(b.amount)}.</p>`;
+      if (b.worker_price_ok === false) return `<p class="alert warn small" style="margin-top:6px">${name} dice que el precio acordado era ${money(b.worker_price_claim)}. Lo revisamos y te escribimos.</p>`;
+      return `<p class="small muted" style="margin-top:6px"><i data-ic=clock></i> Le pedimos a ${name} que confirme el precio.</p>`;
+    }
+
     function clientBookingPanel(b) {
       const name = first(OTHER.full_name), kindTxt = b.kind === "diagnosis" ? "Visita de diagnóstico" : "Trabajo";
       const canNoShow = b.status === "paid" && b.scheduled_for && Date.now() > new Date(b.scheduled_for).getTime() + 3600e3;
       switch (b.status) {
         case "pending_payment":
           return b.client_reported_paid_at
-            ? `<h3><i data-ic=clock></i> Estamos confirmando tu pago</h3><p>Recibimos tu comprobante por ${money(b.deposit_amount)}. Te confirmamos apenas verifiquemos la transferencia (suele ser en el día).</p>${money2(b)}
+            ? `<h3><i data-ic=clock></i> Estamos confirmando tu pago</h3><p>Recibimos tu comprobante por ${money(b.deposit_amount)}. Te confirmamos apenas verifiquemos la transferencia (suele ser en el día).</p>${money2(b)}${priceStateHtml(b)}
                <div class="acts"><button class="btn ghost sm" data-a="pay">Datos y comprobante</button><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>`
-            : `<h3><i data-ic=wallet></i> Falta pagar la reserva</h3><p>${kindTxt} el <b>${esc(fmtWhen(b.scheduled_for))}</b>. Transferí la reserva y subí el comprobante para confirmarlo.</p>${money2(b)}
+            : `<h3><i data-ic=wallet></i> Falta pagar la reserva</h3><p>${kindTxt} el <b>${esc(fmtWhen(b.scheduled_for))}</b>. Transferí la reserva y subí el comprobante para confirmarlo.</p>${money2(b)}${priceStateHtml(b)}
                <div class="acts"><button class="btn" data-a="pay"><i data-ic=wallet></i> Pagar ${money(b.deposit_amount)}</button><button class="btn ghost" data-a="cancel">Cancelar</button></div>`;
         case "paid":
           return `<h3><i data-ic=circle-check></i> ${kindTxt} confirmado</h3><p><b>${esc(fmtWhen(b.scheduled_for))}</b>${b.kind === "job" ? `. Le pagás ${money(b.balance_in_person)} en mano a ${esc(name)} cuando termine.` : "."}</p>
-            ${addrBlock(true)}
+            ${priceStateHtml(b)}${addrBlock(true)}
             <div class="acts">${canNoShow ? '<button class="btn ghost sm" data-a="noshow">No vino</button>' : ""}<button class="btn ghost sm" data-a="problem">Tuve un problema</button><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>
             <p class="small" style="margin-top:8px">${cancelPolicyLink("Reglas de cancelación")}</p>`;
         case "done_by_worker":
@@ -346,6 +354,10 @@
             : "";
         case "released":
           if (b.kind === "job" && !MY_REVIEWS.has(b.id)) return `<h3><i data-ic=star></i> ¿Cómo te fue con ${esc(name)}?</h3><p>Tu reseña ayuda a otros vecinos.</p><div class="acts"><button class="btn" data-a="review" data-b="${b.id}">Calificar</button></div>`;
+          { const sv = job().service;
+            if (sv && sv.active && sv.frequency !== "unica")
+              return `<h3><i data-ic=repeat></i> ¿Seguimos con el plan?</h3><p>${esc(sv.title)} es ${FREQS[sv.frequency].toLowerCase()}. Pedí el próximo a ${esc(name)} con el mismo precio (${money(sv.price)}).</p>
+                <div class="acts"><button class="btn" data-a="repeatsvc"><i data-ic=repeat></i> Pedir el próximo</button><button class="btn ghost" data-a="newjob">Otro trabajo</button></div>`; }
           return `<h3><i data-ic=circle-check></i> Trabajo terminado</h3><p>¿Necesitás algo más? Pedíselo a ${esc(name)} directamente.</p>
             <div class="acts"><button class="btn" data-a="newjob"><i data-ic=repeat></i> Volver a contratar</button></div>`;
         case "disputed": return `<h3><i data-ic=triangle-alert></i> Reclamo abierto</h3><p>Lo está revisando el equipo de Solución Ya. Te escribimos pronto.</p>`;
@@ -428,9 +440,11 @@
     function adminPanel(b) {
       if (!b) return `<h3><i data-ic=lock></i> Vista de admin</h3><p>Todavía no hay reserva en esta conversación.</p>`;
       const flags = (b.price_flag || "").split(",").filter(Boolean);
-      const FL = { precio_menor: "Precio menor a lo que hablaron", precio_revisar: "Revisar precio", fecha_distinta: "Fecha distinta a la del chat" };
+      const FL = { precio_menor: "Precio menor a lo que hablaron", precio_revisar: "Revisar precio", fecha_distinta: "Fecha distinta a la del chat", profesional_no_confirma: "El profesional no confirma el precio" };
+      const pok = b.kind !== "job" ? "" : b.worker_price_ok === true ? '<b>Precio</b><span style="color:var(--ok)">Confirmado por el profesional</span>'
+        : b.worker_price_ok === false ? `<b>Precio</b><span style="color:var(--err,#B42318)">El profesional dice ${money(b.worker_price_claim)}</span>` : "<b>Precio</b><span>Sin confirmar todavía</span>";
       return `<h3><i data-ic=lock></i> Vista de admin · ${esc(b.status)}</h3>
-        <div class="kv"><b>Reserva</b><span class="num">${money(b.amount)}</span>${b.chat_amount_hint ? `<b>Hablado en el chat</b><span class="num">${money(b.chat_amount_hint)}</span>` : ""}<b>Fecha</b><span>${esc(fmtWhen(b.scheduled_for))}</span></div>
+        <div class="kv"><b>Reserva</b><span class="num">${money(b.amount)}</span>${b.chat_amount_hint ? `<b>Hablado en el chat</b><span class="num">${money(b.chat_amount_hint)}</span>` : ""}<b>Fecha</b><span>${esc(fmtWhen(b.scheduled_for))}</span>${pok}</div>
         ${flags.length ? `<p style="margin-top:8px">${flags.map((f) => `<span class="badge err">${FL[f] || f}</span>`).join(" ")}</p>` : ""}
         ${ADDR ? `<p class="small" style="margin-top:8px"><i data-ic=map-pin></i> ${esc(ADDR.street)}${ADDR.unit ? ", " + esc(ADDR.unit) : ""}</p>` : '<p class="small muted" style="margin-top:8px">Sin dirección cargada.</p>'}`;
     }
@@ -456,10 +470,15 @@
       }
       if (diag && !jb && ["done_by_worker", "released"].includes(diag.status)) return workerPanel(null, diag, null);
       const kindTxt = b.kind === "diagnosis" ? "Visita de diagnóstico" : "Trabajo";
+      if (b.kind === "job" && b.worker_price_ok == null && ["pending_payment", "paid"].includes(b.status))
+        return `<h3><i data-ic=receipt></i> ${esc(name)} reservó: ¿el precio es correcto?</h3>
+          <p>Reservó el <b>${esc(fmtWhen(b.scheduled_for))}</b> por <b class="num">${money(b.amount)}</b>.</p>
+          <p class="small muted">¿Es el precio que acordaron en el chat? Si no lo es, ponés el correcto y le avisamos para que vuelva a reservar.</p>
+          <div class="acts"><button class="btn" data-a="priceok"><i data-ic=circle-check></i> Sí, es correcto</button><button class="btn ghost" data-a="priceno">No, es otro precio</button></div>`;
       const adv = b.fee_waived ? b.deposit_amount : b.deposit_amount - b.worker_fee;
       switch (b.status) {
         case "pending_payment":
-          return `<h3><i data-ic=clock></i> ${esc(name)} reservó: falta el pago</h3><p>${kindTxt} el <b>${esc(fmtWhen(b.scheduled_for))}</b> por <b class="num">${money(b.amount)}</b>. Te avisamos cuando se acredite la reserva. Si el precio no es el que acordaron, cancelá y hablalo.</p>
+          return `<h3><i data-ic=clock></i> ${esc(name)} reservó: falta el pago</h3><p>${kindTxt} el <b>${esc(fmtWhen(b.scheduled_for))}</b> por <b class="num">${money(b.amount)}</b>. Te avisamos cuando se acredite la reserva.</p>
             <div class="acts"><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>`;
         case "paid":
           return `<h3><i data-ic=calendar></i> ${kindTxt} confirmado</h3><p><b>${esc(fmtWhen(b.scheduled_for))}</b>${job().zone ? " · " + esc(shortZone(job().zone)) : ""}</p>
@@ -482,6 +501,13 @@
       const b = activeOf("job") || activeOf("diagnosis");
       if (a === "book") return bookModal(ds.kind);
       if (a === "tktoggle") { TK_MIN = !TK_MIN; return renderPanel(); }
+      if (a === "repeatsvc") {
+        const { data, error } = await sb.rpc("request_service", { p_service: job().service.id, p_zone: job().zone, p_details: "Próxima visita del plan" });
+        if (error) return toast(friendlyError(error));
+        location.href = "chat.html?a=" + data; return;
+      }
+      if (a === "priceok") return rpc("answer_booking_price", { p_booking: b.id, p_ok: true }, "Listo, le avisamos que confirmaste el precio");
+      if (a === "priceno") return priceNoModal(b);
       if (a === "diagyes") return bookModal("job", activeOf("diagnosis"));
       if (a === "diagno") {
         if (!confirm("¿Confirmás que no se llegó a un diagnóstico concreto? La visita queda paga.")) return;
@@ -503,6 +529,20 @@
         if (error) return toast(friendlyError(error));
         toast("Abrimos un reclamo. Te vamos a escribir."); refresh();
       }
+    }
+
+    function priceNoModal(b) {
+      const m = openModal("¿Cuál era el precio acordado?", `<form class="form" id="pnf" novalidate>
+        <p class="small">${esc(first(OTHER.full_name))} reservó por <b class="num">${money(b.amount)}</b>.</p>
+        <label class="f">Precio total que acordaron<div class="phone"><span>$</span><input id="pna" class="num" inputmode="numeric" placeholder="95000"></div></label>
+        <p class="small muted">${b.status === "pending_payment" ? "La reserva se cancela sin cargo y le pedimos que vuelva a reservar con este precio." : "Como ya pagó la reserva, lo revisamos desde Solución Ya y les escribimos."}</p>
+        <button class="btn block">Avisar</button></form>`);
+      $("#pnf", m.el).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const v = Number($("#pna", m.el).value.replace(/\D/g, ""));
+        if (!v) return toast("Poné el precio que acordaron");
+        if (await rpc("answer_booking_price", { p_booking: b.id, p_ok: false, p_amount: v }, "Listo, le avisamos")) m.close();
+      });
     }
 
     async function rpc(fn, args, okMsg) {
@@ -673,7 +713,7 @@
           <div class="card" style="padding:12px;background:var(--field);box-shadow:none" id="bsum"></div>
           <p class="alert warn small" id="bwarn" hidden></p>
           ${addressFieldsHtml(ADDR)}
-          <p class="small muted">El profesional ve el precio y puede cancelar si no es lo que acordaron. ${cancelPolicyLink()}</p>
+          <p class="small muted">El profesional va a confirmar que es el precio que acordaron. ${cancelPolicyLink()}</p>
           <button class="btn block" id="bgo">Reservar</button>
         </form>`);
       let warned = "";

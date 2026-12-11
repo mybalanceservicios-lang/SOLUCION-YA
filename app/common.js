@@ -1,6 +1,7 @@
 // ---------- Íconos (Lucide, licencia ISC) ----------
 // Se usan con <i data-ic="nombre"></i>: se reemplazan solos por el SVG.
 const ICONS = {
+"chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M18 17V9\" /> <path d=\"M13 17V5\" /> <path d=\"M8 17v-3\" />",
 "chevron-up": "<path d=\"m18 15-6-6-6 6\" />",
 "chevron-down": "<path d=\"m6 9 6 6 6-6\" />",
 "clipboard-list": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" /> <path d=\"M12 11h4\" /> <path d=\"M12 16h4\" /> <path d=\"M8 11h.01\" /> <path d=\"M8 16h.01\" />",
@@ -457,4 +458,96 @@ function openModal(title, bodyHtml) {
   $(".x", m).addEventListener("click", close);
   document.body.appendChild(m);
   return { el: m, close };
+}
+
+// ---------- Servicios fijos / planes de mantenimiento ----------
+const FREQS = { unica: "Una vez", semanal: "Semanal", quincenal: "Cada 15 días", mensual: "Mensual" };
+const SERVICE_IDEAS = {
+  "piletero": [["Mantenimiento de pileta", "mensual", "Limpieza de fondo y paredes, control de cloro y pH, limpieza de filtro."], ["Puesta en marcha de pileta", "unica", "Tratamiento del agua verde, limpieza completa y arranque del filtro."]],
+  "jardinero": [["Corte de pasto y bordes", "quincenal", "Corte, bordeado y retiro de pasto."], ["Mantenimiento de jardín", "mensual", "Corte, poda liviana y limpieza de canteros."]],
+  "aire-acondicionado": [["Service de split", "unica", "Limpieza de filtros, unidad interior y exterior, control de gas."], ["Instalación de split hasta 3000 fg", "unica", "Instalación estándar con hasta 3 m de cañería."]],
+  "fumigacion": [["Fumigación preventiva", "mensual", "Control de cucarachas, hormigas y arañas en casa o departamento."]],
+  "electricista": [["Revisión eléctrica completa", "unica", "Tablero, disyuntor, térmicas y tomas."]],
+  "plomero": [["Destapación simple", "unica", "Pileta de cocina, baño o inodoro."]],
+  "heladeras": [["Diagnóstico de heladera a domicilio", "unica", "Revisión y presupuesto del arreglo."]]
+};
+function serviceCardHtml(s, opts) {
+  const own = opts && opts.own, canRequest = opts && opts.canRequest;
+  const t = tradeById(s.trade_id);
+  return `<div class="svc${s.active === false ? " off" : ""}">
+    <div class="svc-top"><b>${esc(s.title)}</b><span class="num svc-price">${money(s.price)}</span></div>
+    <div class="svc-meta">${s.frequency !== "unica" ? `<span class="badge brand"><i data-ic=repeat></i> ${FREQS[s.frequency]}</span>` : `<span class="badge gray">${FREQS.unica}</span>`}${t ? ` <span class="muted small"><i data-ic=${t.icon}></i> ${esc(t.short)}</span>` : ""}${s.active === false ? ' <span class="badge gray">Pausado</span>' : ""}</div>
+    ${s.description ? `<p class="small muted">${esc(s.description)}</p>` : ""}
+    ${own ? `<button class="btn ghost sm" data-svc-edit="${s.id}"><i data-ic=pencil></i> Editar</button>` : canRequest ? `<button class="btn sm" data-svc-req="${s.id}">Pedir este servicio</button>` : ""}
+  </div>`;
+}
+// Formulario para crear o editar un servicio. tradeIds: oficios del profesional.
+function serviceFormModal(svc, tradeIds, onSaved) {
+  const trades = (tradeIds && tradeIds.length ? tradeIds : TRADES.map((t) => t.id)).map(tradeById).filter(Boolean);
+  const ideas = trades.flatMap((t) => (SERVICE_IDEAS[t.id] || []).map((i) => ({ trade: t.id, title: i[0], freq: i[1], desc: i[2] })));
+  const s = svc || { trade_id: trades[0] && trades[0].id, frequency: "unica" };
+  const m = openModal(svc ? "Editar servicio" : "Nuevo servicio fijo", `<form class="form" id="svf" novalidate>
+    ${!svc && ideas.length ? `<div><div class="f-label">Ideas para arrancar</div><div class="chips">${ideas.map((i, k) => `<button type="button" class="chip" data-idea="${k}">${esc(i.title)}</button>`).join("")}</div></div>` : ""}
+    <label class="f">Oficio <select id="svt">${trades.map((t) => `<option value="${t.id}"${t.id === s.trade_id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
+    <label class="f">Nombre del servicio <input id="svn" maxlength="80" value="${esc(s.title || "")}" placeholder="Ej: Mantenimiento de pileta"></label>
+    <label class="f">Qué incluye <textarea id="svd" maxlength="600" placeholder="Contá bien qué incluye y qué no, así el cliente sabe qué esperar.">${esc(s.description || "")}</textarea></label>
+    <label class="f">Precio <div class="phone"><span>$</span><input id="svp" class="num" inputmode="numeric" value="${s.price ? Math.round(s.price) : ""}" placeholder="45000"></div>
+      <span class="hint">Precio fijo por cada visita. Si es un plan, es lo que cobrás cada vez.</span></label>
+    <div><div class="f-label">Cada cuánto</div><div class="chips" id="svfq">${Object.entries(FREQS).map(([k, v]) => `<button type="button" class="chip" data-f="${k}" aria-pressed="${k === s.frequency}">${v}</button>`).join("")}</div></div>
+    ${svc ? `<label class="check"><input type="checkbox" id="sva" ${svc.active === false ? "" : "checked"}> <span>Visible en mi perfil</span></label>` : ""}
+    <p class="alert err" id="sverr" hidden></p>
+    <button class="btn block" id="svgo">${svc ? "Guardar" : "Crear servicio"}</button>
+    ${svc ? '<button type="button" class="btn ghost block" id="svdel">Borrar servicio</button>' : ""}
+  </form>`);
+  let freq = s.frequency || "unica";
+  const setFreq = (f) => { freq = f; $$("#svfq .chip", m.el).forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.f === f))); };
+  $$("#svfq .chip", m.el).forEach((c) => c.addEventListener("click", () => setFreq(c.dataset.f)));
+  $$("[data-idea]", m.el).forEach((c) => c.addEventListener("click", () => {
+    const i = ideas[c.dataset.idea];
+    $("#svt", m.el).value = i.trade; $("#svn", m.el).value = i.title; $("#svd", m.el).value = i.desc; setFreq(i.freq); $("#svp", m.el).focus();
+  }));
+  const err = $("#sverr", m.el);
+  $("#svf", m.el).addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const row = { trade_id: $("#svt", m.el).value || null, title: $("#svn", m.el).value.trim(), description: $("#svd", m.el).value.trim() || null,
+      price: Number($("#svp", m.el).value.replace(/\D/g, "")), frequency: freq };
+    if (svc) row.active = $("#sva", m.el).checked;
+    if (row.title.length < 4) { err.textContent = "Poné un nombre para el servicio."; err.hidden = false; return; }
+    if (!row.price || row.price < 1000) { err.textContent = "Poné el precio (mínimo $1.000)."; err.hidden = false; return; }
+    const go = $("#svgo", m.el); go.disabled = true;
+    const q = svc ? sb.from("worker_services").update(row).eq("id", svc.id) : sb.from("worker_services").insert({ ...row, worker_id: ME.user.id });
+    const { error } = await q;
+    go.disabled = false;
+    if (error) { err.textContent = friendlyError(error); err.hidden = false; return; }
+    m.close(); toast(svc ? "Servicio guardado" : "¡Servicio creado! Ya aparece en tu perfil."); if (onSaved) onSaved();
+  });
+  const del = $("#svdel", m.el);
+  if (del) del.addEventListener("click", async () => {
+    if (!confirm("¿Borrar este servicio?")) return;
+    const { error } = await sb.from("worker_services").delete().eq("id", svc.id);
+    if (error) return toast(friendlyError(error));
+    m.close(); toast("Servicio borrado"); if (onSaved) onSaved();
+  });
+}
+// El cliente pide un servicio fijo: se abre el chat con el precio ya puesto.
+function requestServiceModal(s, workerName) {
+  if (!ME) return (location.href = "registro.html");
+  if (!ME.profile || !ME.profile.onboarding_done) return (location.href = "registro.html");
+  const m = openModal(`Pedir: ${s.title}`, `<form class="form" id="rsf" novalidate>
+    <div class="card" style="padding:12px;background:var(--field);box-shadow:none"><div class="svc-top"><b>${esc(s.title)}</b><span class="num svc-price">${money(s.price)}</span></div>
+      <div class="small muted">${FREQS[s.frequency]}${s.description ? " · " + esc(s.description) : ""}</div></div>
+    <label class="f">Zona <select id="rsz">${zoneOptions(ME.profile.zone)}</select></label>
+    <label class="f">Contale lo que necesite saber <span class="hint">(opcional)</span><textarea id="rsd" maxlength="800" placeholder="Ej: pileta de 8 x 4, el agua está un poco verde, hay que entrar por el costado de la casa."></textarea></label>
+    <p class="small muted"><i data-ic=lock></i> Se abre un chat con ${esc(workerName)} con este precio. Coordinan el día y reservás por la app.</p>
+    <p class="alert err" id="rserr" hidden></p>
+    <button class="btn block" id="rsgo">Pedir servicio</button></form>`);
+  $("#rsf", m.el).addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("#rserr", m.el), zone = $("#rsz", m.el).value;
+    if (!zone) { err.textContent = "Elegí tu zona."; err.hidden = false; return; }
+    const go = $("#rsgo", m.el); go.disabled = true; go.textContent = "Abriendo el chat…";
+    const { data, error } = await sb.rpc("request_service", { p_service: s.id, p_zone: zone, p_details: $("#rsd", m.el).value.trim() || null });
+    if (error) { err.textContent = friendlyError(error); err.hidden = false; go.disabled = false; go.textContent = "Pedir servicio"; return; }
+    location.href = "chat.html?a=" + data;
+  });
 }

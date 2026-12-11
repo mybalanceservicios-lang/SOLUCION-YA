@@ -246,3 +246,12 @@ button.b { border: 0; font: inherit; font-size: 12px; font-weight: 700; cursor: 
 .donefor-line[disabled] { cursor: default; }
 .favbtn.on { color: #E11D48; } .favbtn.on .i { fill: currentColor; }
 .badge.err { background: #FDECEC; color: var(--danger); }
+
+/* Servicios fijos */
+.svcs { display: grid; gap: 10px; }
+.svc { background: var(--card, #fff); border-radius: 16px; padding: 12px 14px; box-shadow: 0 0 0 1.5px var(--line); display: grid; gap: 6px; justify-items: start; }
+.svc.off { opacity: .6; }
+.svc-top { display: flex; justify-content: space-between; gap: 10px; width: 100%; align-items: baseline; }
+.svc-price { font-weight: 800; font-family: "Space Grotesk", sans-serif; font-size: 17px; white-space: nowrap; }
+.svc-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.svc p { margin: 0; }

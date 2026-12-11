@@ -239,7 +239,7 @@ No se puede evitar al 100 %. Airbnb tampoco lo logra. La estrategia es doble: **
 
 | Semana | Fechas | Entregable |
 |---|---|---|
-| 1 | 5–11 dic | **Landing + registro de trabajadores online** y salida a buscarlos (meta 100+ para el lanzamiento). Supabase + Expo + esquema base. Abrir cuentas: **Google Play Console, Apple Developer** (la cuenta de Apple puede tardar días en aprobarse), Mercado Pago Developers/Marketplace. Turno con contador o abogado. |
+| 1 | 5–11 dic | **Landing + registro de trabajadores online** y salida a buscarlos (meta 100+ para el lanzamiento). Supabase + app web instalable (PWA) + esquema base. Abrir cuentas: **Google Play Console, Apple Developer** (la cuenta de Apple puede tardar días en aprobarse), Mercado Pago Developers/Marketplace. Turno con contador o abogado. |
 | 2 | 12–18 dic | Login con teléfono, perfiles de cliente y de trabajador, oficios y zonas, **portafolio**, **verificación DNI + selfie** y panel de admin para aprobar. |
 | 3 | 19–25 dic | **Feed social** de trabajadores (posts, likes, comentarios, seguir), **búsqueda con filtros**, **publicar trabajo**, feed de trabajos y **postulaciones con presupuesto inicial**. |
 | 4 | 26 dic–1 ene | **Chat** (texto, fotos, audio) con **filtro anti-contacto**, notificaciones push, **reseñas** (4 criterios, en las dos direcciones). |
@@ -433,9 +433,13 @@ Se ganan solas con el uso de la app y se muestran en el perfil y en las publicac
 
 ## 21. Checklist antes de lanzar (recordatorio)
 
+> **⚠️ RECORDATORIO ANTES DE PUBLICAR:** existen los borradores de **términos y condiciones** y **política de privacidad** en `docs/legal/` (`terminos-y-condiciones-BORRADOR.md` y `politica-de-privacidad-BORRADOR.md`). Se van actualizando cada vez que aparece un bache nuevo. **Hay que pasarlos a un abogado, completar los [CORCHETES] y reemplazar el texto provisorio del registro antes de publicar.**
+> Antes de cada cambio grande y antes de publicar, correr las **pruebas del circuito de la plata**: `supabase/tests/circuito_plata.sql` (tienen que dar 0 FALLAS).
+
 - [ ] **Impuestos:** vas a facturar comisiones. Hablar con un contador sobre la categoría fiscal (**monotributo o responsable inscripto**), cómo facturar la comisión, IVA y qué pasa con la plata de las reservas que pasa por tu cuenta.
 - [ ] Términos y condiciones y política de privacidad definitivos (Ley 25.326). Tienen que decir que **los chats se revisan automáticamente** (montos, fechas y datos de contacto) por seguridad y para evitar fraudes, y que **la garantía y la devolución cubren solo lo reservado por la app**.
-- [ ] Supabase: URL del sitio configurada, servicio de mails propio (SMTP), plan pago si hace falta (el gratis se pausa).
+- [ ] Supabase: URL del sitio configurada, servicio de mails propio (SMTP). **Plan:** arrancar en el gratis (costo casi 0). Con uso diario no se pausa (se pausa tras 7 días sin actividad). Lo que no tiene es copia de seguridad diaria: armar una copia automática gratis antes de lanzar y pasar al plan pago (USD 25/mes) cuando entre plata de forma regular o cuando el almacenamiento (1 GB de archivos, 500 MB de base) se acerque al límite.
+- [ ] Decidir si el repo pasa a privado (GitHub Pages con repo privado requiere GitHub Pro; alternativa gratis: Netlify).
 - [ ] Alias/CBU de Solución Ya para recibir reservas.
 - [ ] Servicio de mails para los avisos (Resend u otro).
 - [ ] Cuentas de Google Play y Apple Developer (si se empaqueta para las tiendas).
@@ -446,3 +450,13 @@ Se ganan solas con el uso de la app y se muestran en el perfil y en las publicac
 - **Aviso al inicio del chat**: al cliente le pide qué pasa, marca/modelo, fotos o video, qué espera al final y cómo es el acceso, y le aclara que si algo no quedó escrito no se puede reclamar. Al trabajador le pide que pregunte todo antes de cotizar.
 - **Dirección**: el formulario aclara que por seguridad no se comparte hasta la reserva.
 - **Bloqueo por palabras clave** (`private.offplatform_reason`): datos de contacto (WhatsApp, IG, cualquier "@", "pasame tu número", "llamame"...) y arreglos por fuera ("sin la app", "por afuera", "cancelá y te lo hago", "más barato si me transferís"...). Cualquier mención de "comisión" también se bloquea. El mensaje se reemplaza por un aviso, el original queda en `chat_flags` (solo lo ve el admin) y se genera un aviso al admin, como máximo uno cada 6 h por conversación, con el conteo de reincidencia.
+
+### Decisiones de diciembre 2026 (revisión del otro chat)
+- **Precio confirmado por el profesional:** después de que el cliente reserva, el profesional responde "¿el precio es correcto?". Si dice que no y no está pago, la reserva se cancela sola y se le pide al cliente que reserve con el precio correcto; si ya estaba paga, se avisa al admin. El admin ve en cada reserva si el precio está confirmado.
+- **Comprobantes:** el panel avisa que un comprobante se puede falsificar y pide confirmar que la plata llegó a la cuenta antes de marcar pagado.
+- **Fotos de DNI y selfie: NO se borran.** Se guardan por posibles delitos o reclamos (decisión del dueño). Queda reflejado en la política de privacidad; el plazo lo define el abogado.
+- **Propuestas ordenadas por calificación:** en Mensajes, el cliente ve las propuestas agrupadas por pedido y ordenadas por puntaje (nivel + reseñas recientes), con estrellas, cantidad de reseñas, trabajos y nivel al costado de cada una.
+- **Panel de métricas** en el admin (pestaña Métricas): pedidos, % que reciben postulación, tiempo hasta la primera postulación, % que termina en reserva, plata movida, comisión, cancelaciones, clientes y profesionales nuevos, mensajes bloqueados. Últimos 7, 30 o 90 días.
+- **Servicios fijos y planes de mantenimiento (hecho):** el profesional crea servicios con precio fijo y frecuencia (una vez, semanal, cada 15 días, mensual). Se le pregunta al registrarse (paso "Trabajo fijo", con ideas según su oficio) y puede crear más desde su perfil. El cliente toca "Pedir este servicio" y se abre el chat con el precio ya puesto. Al terminar un plan, el chat ofrece "Pedir el próximo" con el mismo precio. Pendiente: recordatorios automáticos de la próxima visita.
+- **Pruebas automáticas del circuito de la plata:** `supabase/tests/circuito_plata.sql` (22 controles: reserva 15 %, comisión 7 %, cliente que repite 5 %, fundador 0 %, pago, liberación a la billetera, cada tipo de cancelación, confirmación de precio, retiros y permisos).
+- **Pendientes para después del lanzamiento:** notificaciones push (funcionan en la web instalada, Android y iPhone), perfiles públicos que aparezcan en Google, botón "Disponible ahora" (primer paso del modo urgente).

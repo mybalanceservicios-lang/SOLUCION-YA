@@ -39,7 +39,16 @@
     .pos { color: #15803D; } .neg { color: #B91C1C; }
     .ev { white-space: pre-line; }
     @media (max-width: 520px) { .row { grid-template-columns: 1fr; } .row .acts { justify-content: flex-start; } }
-  </style>
+      .mtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .mt { background: var(--card, #fff); border-radius: 16px; padding: 12px 14px; box-shadow: 0 1px 0 var(--line); display: grid; gap: 2px; }
+    .mt span { font-size: 12.5px; color: var(--ink-2); }
+    .mt b { font-size: 22px; font-family: "Space Grotesk", sans-serif; }
+    .mt em { font-style: normal; font-size: 11.5px; color: var(--ink-3, #8A96A3); }
+    .bars { display: flex; align-items: flex-end; gap: 2px; height: 90px; }
+    .bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+    .bar i { display: block; width: 100%; min-height: 2px; background: var(--brand); border-radius: 3px 3px 0 0; opacity: .85; }
+    .bars-x { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-3, #8A96A3); margin-top: 4px; }
+</style>
 </head>
 <body>
   <main class="wrap">
@@ -50,6 +59,7 @@
       <button class="atab" data-t="retiros"><i data-ic=wallet></i> Retiros <span class="n" hidden></span></button>
       <button class="atab" data-t="profesionales"><i data-ic=users></i> Profesionales</button>
       <button class="atab" data-t="avisos"><i data-ic=bell></i> Avisos</button>
+      <button class="atab" data-t="metricas"><i data-ic=chart-column></i> Métricas</button>
     </div>
     <section id="body"><div class="skeleton"></div></section>
   </main>
@@ -104,7 +114,7 @@
     }
 
     // ---------------------------------------------------------------- Reservas
-    const BOOKING_SEL = "id,kind,status,price_flag,chat_amount_hint,client_reported_paid_at,diag_outcome,application_id,amount,deposit_amount,worker_fee,worker_advance,balance_in_person,scheduled_for,paid_at,worker_notified_at,refund_amount,refund_status,worker_compensation,cancelled_by,dispute_reason,auto_release_at,created_at,client_id,worker_id,fee_waived,is_repeat," +
+    const BOOKING_SEL = "id,kind,status,price_flag,worker_price_ok,worker_price_claim,chat_amount_hint,client_reported_paid_at,diag_outcome,application_id,amount,deposit_amount,worker_fee,worker_advance,balance_in_person,scheduled_for,paid_at,worker_notified_at,refund_amount,refund_status,worker_compensation,cancelled_by,dispute_reason,auto_release_at,created_at,client_id,worker_id,fee_waived,is_repeat," +
       "job:jobs(title,trade_id,zone),client:profiles!bookings_client_id_fkey(full_name,zone),worker:profiles!bookings_worker_id_fkey(full_name,zone)";
 
     function bookingLines(b, ph) {
@@ -142,9 +152,11 @@
       RECEIPTS = {};
       (rcs || []).forEach((r) => (RECEIPTS[r.booking_id] = RECEIPTS[r.booking_id] || []).push(r));
       const rcBtn = (b) => RECEIPTS[b.id] ? `<button class="btn sm ghost" data-rc="${b.id}"><i data-ic=receipt></i> Ver comprobante${RECEIPTS[b.id].length > 1 ? "s (" + RECEIPTS[b.id].length + ")" : ""}</button>` : "";
-      const FLAG = { precio_menor: "Precio menor a lo hablado", precio_revisar: "Revisar precio", fecha_distinta: "Fecha distinta al chat" };
+      const FLAG = { precio_menor: "Precio menor a lo hablado", precio_revisar: "Revisar precio", fecha_distinta: "Fecha distinta al chat", profesional_no_confirma: "El profesional no confirma el precio" };
+      const priceOk = (b) => b.kind !== "job" ? "" : b.worker_price_ok === true ? '<span class="badge ver">Precio confirmado por el profesional</span>'
+        : b.worker_price_ok === false ? `<span class="badge err">El profesional dice ${money(b.worker_price_claim)}</span>` : '<span class="badge gray">Precio sin confirmar por el profesional</span>';
       const flagHtml = (b) => (b.price_flag || "").split(",").filter(Boolean).map((f) => `<span class="badge err">${FLAG[f] || f}${f === "precio_menor" && b.chat_amount_hint ? " · chat: " + money(b.chat_amount_hint) : ""}</span>`).join(" ");
-      const row = (b, acts) => `<div class="row" data-id="${b.id}"><div class="txt">${bookingLines(b, ph)}${b.price_flag ? `<div class="l" style="margin-top:4px">${flagHtml(b)}</div>` : ""}</div><div class="acts">${rcBtn(b)}<a class="btn sm ghost" href="chat.html?a=${esc(b.application_id)}"><i data-ic=message-circle></i> Ver chat</a>${acts}</div></div>`;
+      const row = (b, acts) => `<div class="row" data-id="${b.id}"><div class="txt">${bookingLines(b, ph)}<div class="l" style="margin-top:4px">${priceOk(b)} ${flagHtml(b)}</div></div><div class="acts">${rcBtn(b)}<a class="btn sm ghost" href="chat.html?a=${esc(b.application_id)}"><i data-ic=message-circle></i> Ver chat</a>${acts}</div></div>`;
 
       const toNotify = bs.filter((b) => b.status === "paid" && !b.worker_notified_at);
       const toCollect = bs.filter((b) => b.status === "pending_payment")
@@ -157,7 +169,8 @@
       body.innerHTML =
         section("<i data-ic=bell></i> Avisar al profesional", "reservas pagadas", toNotify.map((b) => row(b,
           `${waToWorker(b, ph)}<button class="btn sm ghost" data-notified="${b.id}"><i data-ic=check></i> Avisado</button>`)), "Ninguna reserva sin avisar.") +
-        section("<i data-ic=wallet></i> Reservas por cobrar", "confirmá cuando te llegue la transferencia", toCollect.map((b) => row(b,
+        (toCollect.length ? `<div class="alert warn" style="margin-top:18px"><i data-ic=triangle-alert></i> <b>Un comprobante se puede falsificar en dos minutos.</b> Antes de tocar "Confirmar pago", entrá a tu home banking y fijate que la plata haya llegado de verdad a tu cuenta. Nunca confirmes solo por la imagen.</div>` : "") +
+        section("<i data-ic=wallet></i> Reservas por cobrar", "confirmá solo cuando veas la plata en tu cuenta", toCollect.map((b) => row(b,
           `${b.client_reported_paid_at ? `<span class="badge ver">Subió comprobante · ${timeAgo(b.client_reported_paid_at)}</span>` : '<span class="badge gray">Sin comprobante todavía</span>'}
            <button class="btn sm" data-paid="${b.id}"><i data-ic=check></i> Confirmar pago</button>`)), "No hay reservas esperando pago.") +
         section("<i data-ic=triangle-alert></i> Reclamos y problemas", "", problems.map((b) => row(b,
@@ -189,6 +202,8 @@
       $$("[data-rc]").forEach((x) => x.addEventListener("click", () => receiptModal(x.dataset.rc)));
       bindCobro();
       $$("[data-paid]").forEach((b) => b.addEventListener("click", () => {
+        const bk = bs.find((x) => x.id === b.dataset.paid);
+        if (!confirm(`¿Ya viste la transferencia de ${money(bk ? bk.deposit_amount : 0)} acreditada en tu cuenta bancaria?\n\nNo confirmes solo por el comprobante: se puede falsificar.`)) return;
         const ref = prompt("Referencia de la transferencia (opcional):", "");
         if (ref === null) return;
         upd(b.dataset.paid, { status: "paid", payment_ref: ref || null }, b, "Pago confirmado");
@@ -409,7 +424,45 @@
         <div class="acts">${st[e.email_status] || ""}${e.link ? `<a class="btn sm ghost" href="${esc(e.link)}">Ver</a>` : ""}</div></div>`), "Todavía no pasó nada.");
     }
 
-    const LOADERS = { reservas: loadReservas, verificaciones: loadVerificaciones, retiros: loadRetiros, profesionales: loadProfesionales, avisos: loadAvisos };
+    // ------------------------------------------------------------------ Métricas
+    let MDAYS = 30;
+    async function loadMetricas() {
+      const { data: m, error } = await sb.rpc("admin_metrics", { p_days: MDAYS });
+      if (error) return errBox(error);
+      const pct = (a, b) => (b ? Math.round((a / b) * 100) + " %" : "—");
+      const tile = (label, value, sub) => `<div class="mt"><span>${label}</span><b class="num">${value}</b>${sub ? `<em>${sub}</em>` : ""}</div>`;
+      const days = m.per_day || [];
+      const maxJobs = Math.max(1, ...days.map((d) => d.jobs)), maxVol = Math.max(1, ...days.map((d) => Number(d.volume)));
+      const bars = (key, max, fmt) => `<div class="bars">${days.map((d) => `<div class="bar" title="${d.day.slice(8)}/${d.day.slice(5, 7)}: ${fmt(d[key])}"><i style="height:${Math.round((Number(d[key]) / max) * 100)}%"></i></div>`).join("")}</div>
+        <div class="bars-x"><span>${days.length ? days[0].day.slice(8) + "/" + days[0].day.slice(5, 7) : ""}</span><span>hoy</span></div>`;
+      body.innerHTML = `<div class="chips" style="margin:14px 0 4px">${[7, 30, 90].map((n) => `<button class="chip" data-md="${n}" aria-pressed="${n === MDAYS}">Últimos ${n} días</button>`).join("")}</div>
+        <h2 class="sec-title"><i data-ic=briefcase></i> Pedidos</h2>
+        <div class="mtiles">
+          ${tile("Pedidos publicados", m.jobs)}
+          ${tile("Recibieron postulación", pct(m.jobs_with_application, m.jobs), `${m.jobs_with_application} de ${m.jobs}`)}
+          ${tile("Primera postulación", m.hours_to_first_application == null ? "—" : m.hours_to_first_application < 1 ? Math.round(m.hours_to_first_application * 60) + " min" : String(m.hours_to_first_application).replace(".", ",") + " h", "lo que tarda la mitad de los pedidos")}
+          ${tile("Terminan en reserva paga", pct(m.jobs_booked, m.jobs), `${m.jobs_booked} pedidos`)}
+        </div>
+        <div class="card" style="padding:14px"><div class="small muted" style="margin-bottom:6px">Pedidos por día</div>${bars("jobs", maxJobs, (v) => v + " pedidos")}</div>
+        <h2 class="sec-title"><i data-ic=wallet></i> Plata</h2>
+        <div class="mtiles">
+          ${tile("Plata movida", money(m.volume), "total de trabajos reservados y pagos")}
+          ${tile("Reservas cobradas", money(m.deposits), `${m.bookings_paid} reservas`)}
+          ${tile("Comisión", money(m.commission), "lo que queda para Solución Ya")}
+          ${tile("Canceladas", m.bookings_cancelled, `${m.disputes} con reclamo`)}
+        </div>
+        <div class="card" style="padding:14px"><div class="small muted" style="margin-bottom:6px">Plata movida por día</div>${bars("volume", maxVol, money)}</div>
+        <h2 class="sec-title"><i data-ic=users></i> Gente</h2>
+        <div class="mtiles">
+          ${tile("Clientes nuevos", m.new_clients)}
+          ${tile("Profesionales nuevos", m.new_workers)}
+          ${tile("Profesionales verificados", m.workers_verified, `${m.workers_pending} esperando verificación`)}
+          ${tile("Mensajes bloqueados", m.chat_flags, "intentos de arreglar por fuera")}
+        </div>`;
+      $$("[data-md]").forEach((c) => c.addEventListener("click", () => { MDAYS = Number(c.dataset.md); loadMetricas(); }));
+    }
+
+    const LOADERS = { metricas: loadMetricas, reservas: loadReservas, verificaciones: loadVerificaciones, retiros: loadRetiros, profesionales: loadProfesionales, avisos: loadAvisos };
     function show(tab) {
       if (!LOADERS[tab]) tab = "reservas";
       $$(".atab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.t === tab)));

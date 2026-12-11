@@ -43,7 +43,14 @@
     .favs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
     .fav { flex: none; width: 150px; padding: 12px; text-align: center; display: grid; gap: 6px; justify-items: center; }
     .fav b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  </style>
+      .grp { font-size: 15px; margin: 18px 4px 8px; display: flex; align-items: center; gap: 6px; }
+    .grp:first-child { margin-top: 4px; }
+    .grp-hint { margin: -4px 4px 8px; }
+    .conv .rep { font-size: 12.5px; color: var(--ink-2); }
+    .conv .rep .stars { color: #B7791F; }
+    .conv .rep .lvl .i { width: 13px; height: 13px; vertical-align: -2px; }
+    .conv .quote { font-size: 13px; color: var(--ink-2); }
+</style>
 </head>
 <body>
   <main class="wrap">
@@ -107,16 +114,40 @@
           <p style="margin-top:12px"><a class="btn sm" href="index.html?tab=trabajos${worker ? "" : "&nuevo=1"}">${worker ? "Ver trabajos" : "Publicar un pedido"}</a></p></div>`;
         return;
       }
-      box.innerHTML = `<div class="card">${rows.map((c) => {
+      const LVL = { top: ["Nivel Top", "crown"], destacado: ["Destacado", "medal"], confiable: ["Confiable", "thumbs-up"], nuevo: ["Nuevo", "sprout"] };
+      const repLine = (c) => {
+        if (!c.i_am_client) return "";
+        const l = LVL[c.other_level] || LVL.nuevo;
+        const stars = c.other_rating_count ? `<b class="stars">★ ${Number(c.other_rating_avg).toFixed(1).replace(".", ",")}</b> (${c.other_rating_count} reseña${c.other_rating_count === 1 ? "" : "s"})` : '<span class="muted">Sin reseñas todavía</span>';
+        return `<span class="rep">${stars} · ${c.other_jobs || 0} trabajo${c.other_jobs === 1 ? "" : "s"} · <span class="lvl"><i data-ic=${l[1]}></i> ${l[0]}</span></span>`;
+      };
+      const convRow = (c) => {
         const other = { full_name: c.other_name, avatar_url: c.other_avatar, verification_status: c.other_verified ? "approved" : null };
         const st = c.booking_status ? BSTATE[c.booking_status] : (c.app_status === "rejected" || c.app_status === "withdrawn" ? ["Cerrada", "gray"] : null);
         const last = c.last_kind ? (c.last_kind === "text" ? c.last_body : c.last_kind === "system" ? c.last_body : LAST[c.last_kind] || "") : `${quoteLabel(c)}: ${quoteText(c)}`;
         const t = tradeById(c.trade_id);
         return `<a class="conv${c.unread ? " has-unread" : ""}" href="chat.html?a=${esc(c.application_id)}">${avatarHtml(other, 46)}
-          <div class="txt"><b>${esc(c.other_name || "Usuario")}</b><span>${t ? `<i data-ic=${t.icon}></i> ` : ""}${esc(c.job_title || "")}${c.needs_diagnosis ? ' · <span class="badge diag">Diagnóstico</span>' : ""}</span>
+          <div class="txt"><b>${esc(c.other_name || "Usuario")}</b>${repLine(c)}${c.grouped ? `<span class="quote">${esc(quoteLabel(c))}: <b class="num">${esc(quoteText(c))}</b></span>` : `<span>${t ? `<i data-ic=${t.icon}></i> ` : ""}${esc(c.job_title || "")}${c.needs_diagnosis ? ' · <span class="badge diag">Diagnóstico</span>' : ""}</span>`}
             <span class="last">${c.last_mine ? "Vos: " : ""}${esc(last || "")}</span></div>
           <div class="right"><span class="muted">${timeAgo(c.last_at)}</span>${c.unread ? `<br><span class="unread">${c.unread}</span>` : ""}${st ? `<br><span class="badge ${st[1]}" style="margin-top:4px">${st[0]}</span>` : ""}</div></a>`;
-      }).join("")}</div>`;
+      };
+      const mine = rows.filter((c) => !c.i_am_client), asClient = rows.filter((c) => c.i_am_client);
+      let html = "";
+      if (asClient.length) {
+        // Propuestas agrupadas por pedido; dentro de cada pedido, las mejores calificadas primero
+        const groups = new Map();
+        asClient.forEach((c) => { if (!groups.has(c.job_id)) groups.set(c.job_id, []); groups.get(c.job_id).push({ ...c, grouped: true }); });
+        const active = (c) => (c.booking_status && !["released"].includes(c.booking_status)) ? 2 : (c.app_status === "rejected" ? 0 : 1);
+        html += [...groups.values()].map((g) => {
+          g.sort((x, y) => active(y) - active(x) || Number(y.other_score || 0) - Number(x.other_score || 0) || new Date(y.last_at) - new Date(x.last_at));
+          const t = tradeById(g[0].trade_id);
+          return `<h3 class="grp">${t ? `<i data-ic=${t.icon}></i> ` : ""}${esc(g[0].job_title || "Pedido")} <span class="muted">· ${g.length} propuesta${g.length === 1 ? "" : "s"}</span></h3>
+            ${g.length > 1 ? '<p class="small muted grp-hint">Ordenadas por calificación: arriba los mejor puntuados.</p>' : ""}
+            <div class="card">${g.map(convRow).join("")}</div>`;
+        }).join("");
+      }
+      if (mine.length) html += (asClient.length ? '<h3 class="grp">Como profesional</h3>' : "") + `<div class="card">${mine.map(convRow).join("")}</div>`;
+      box.innerHTML = html;
     }
 
     (async () => {

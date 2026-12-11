@@ -56,7 +56,7 @@
     const params = new URLSearchParams(location.search);
     const id = params.get("id");
     const main = $("#main");
-    let P = null, posts = [], following = false, fav = false;
+    let P = null, posts = [], following = false, fav = false, services = [];
 
     async function boot() {
       await loadMe().catch(() => null);
@@ -72,8 +72,9 @@
         sb.from("follows").select("follower_id", { count: "exact", head: true }).eq("followed_id", id),
         ME ? sb.from("follows").select("followed_id").eq("follower_id", ME.user.id).eq("followed_id", id) : Promise.resolve({ data: [] }),
         p.role === "worker" ? sb.rpc("worker_badges", { p_worker: id }) : Promise.resolve({ data: [] }),
-        ME && p.role === "worker" && ME.user.id !== id ? sb.from("favorites").select("worker_id").eq("user_id", ME.user.id).eq("worker_id", id) : Promise.resolve({ data: [] })
-      ]).then((r) => { fav = !!(r[5].data && r[5].data.length); return r; });
+        ME && p.role === "worker" && ME.user.id !== id ? sb.from("favorites").select("worker_id").eq("user_id", ME.user.id).eq("worker_id", id) : Promise.resolve({ data: [] }),
+        p.role === "worker" ? sb.from("worker_services").select("*").eq("worker_id", id).order("created_at") : Promise.resolve({ data: [] })
+      ]).then((r) => { fav = !!(r[5].data && r[5].data.length); services = r[6].data || []; return r; });
       P.badges = Array.isArray(bd && bd.data) ? bd.data : [];
       P.trades = (tr.data || []).map((t) => tradeById(t.trade_id)).filter(Boolean);
       posts = ps.data || [];
@@ -117,6 +118,7 @@
           </div>
         </section>
         ${own ? ownBox() : ""}
+        ${servicesHtml(own)}
         <div class="ptabs" role="tablist">
           <button class="ptab" role="tab" data-t="pubs" aria-selected="true"><i data-ic=images></i> Publicaciones</button>
           <button class="ptab" role="tab" data-t="revs" aria-selected="false"><i data-ic=star></i> Reseñas</button>
@@ -129,7 +131,25 @@
       const f = $("#follow"); if (f) f.addEventListener("click", toggleFollow);
       const c = $("#contact"); if (c) c.addEventListener("click", contactModal);
       const fb = $("#favBtn"); if (fb) fb.addEventListener("click", toggleFav);
+      bindServices();
       showTab("pubs");
+    }
+
+    function servicesHtml(own) {
+      if (P.role !== "worker") return "";
+      const list = own ? services : services.filter((s) => s.active);
+      if (!list.length && !own) return "";
+      return `<h2 class="sec-title" style="margin-top:18px"><i data-ic=repeat></i> Servicios fijos <span class="muted">${own ? "precio fijo, el cliente lo pide en un toque" : "precio cerrado"}</span></h2>
+        ${list.length ? `<div class="svcs">${list.map((s) => serviceCardHtml(s, { own, canRequest: !own })).join("")}</div>`
+          : `<div class="card empty"><b>Todavía no ofrecés servicios fijos.</b><p class="small">Ej: mantenimiento mensual de pileta, corte de pasto cada 15 días, service de split. Los clientes los piden en un toque y te aseguran trabajo fijo.</p></div>`}
+        ${own ? '<button class="btn ghost block" id="svcAdd" style="margin-top:10px"><i data-ic=plus></i> Agregar servicio</button>' : ""}`;
+    }
+    function bindServices() {
+      const reload = async () => { const { data } = await sb.from("worker_services").select("*").eq("worker_id", P.id).order("created_at"); services = data || []; render(); };
+      const tids = P.trades.map((t) => t.id);
+      const add = $("#svcAdd"); if (add) add.addEventListener("click", () => serviceFormModal(null, tids, reload));
+      $$("[data-svc-edit]").forEach((b) => b.addEventListener("click", () => serviceFormModal(services.find((s) => s.id === b.dataset.svcEdit), tids, reload)));
+      $$("[data-svc-req]").forEach((b) => b.addEventListener("click", () => requestServiceModal(services.find((s) => s.id === b.dataset.svcReq), (P.full_name || "").split(" ")[0])));
     }
 
     function badgesHtml(list) {
