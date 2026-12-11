@@ -475,28 +475,28 @@ Se ganan solas con el uso de la app y se muestran en el perfil y en las publicac
 | Fundador, primeros 3 trabajos | 0 % |
 | Cliente nuevo | 7 % |
 | Cliente que repite con el mismo profesional | 5 % |
-| Cliente que repite y el profesional es Pro | **3 %** |
+| Cliente que repite y el profesional es Pro | **3,5 %** |
 - Se calcula en la base (`prepare_booking`), nunca en la app. Cada reserva guarda **el motivo** de la tasa que se le aplicó.
 
 ### Plan Pro
 - Precio **$9.900 por mes**. Lanzamiento: **$4.900 los primeros 3 meses**. **Fundadores: 6 meses gratis.** Todo configurable en `settings`.
 - Se paga por transferencia con **comprobante obligatorio**; lo activa el admin. Vence por mes y avisa antes del vencimiento. Se vende desde la web, no dentro de las apps de las tiendas.
-- Beneficios: recuadro destacado con 🔥 y etiqueta "Pro" (feed, propuestas y perfil); sube en el orden **solo con buena reputación** (promedio ≥ 4,3, o "Nuevo" sin reseñas negativas); 3 % con clientes que repiten; postulaciones ilimitadas (el plan gratis tiene un tope mensual configurable, por ejemplo 10); estadísticas de visitas al perfil, postulaciones enviadas y cuántas se convirtieron en reservas.
+- Beneficios: recuadro destacado con 🔥 y etiqueta "Pro" (feed, propuestas y perfil); sube en el orden **solo con buena reputación** (promedio ≥ 4,3, o "Nuevo" sin reseñas negativas); 3,5 % con clientes que repiten; postulaciones ilimitadas (el plan gratis tiene un tope mensual configurable, por ejemplo 10); estadísticas de visitas al perfil, postulaciones enviadas y cuántas se convirtieron en reservas.
 - El orden del feed y de las propuestas combina nivel + puntaje de reputación + zona + Pro.
 
 ### Metas y premios
 - Los premios entran a la billetera como movimiento `premio`, **pendientes** hasta 7 días sin reclamos; después quedan disponibles.
 - **Cargo por retiro: $600** (`withdrawal_fee`). Se muestra antes de confirmar y queda como movimiento de la billetera.
-- Para que un trabajo cuente: monto mínimo $40.000 (configurable), clientes distintos con DNI verificado que no compartan dirección, teléfono ni dispositivo con el profesional, trabajo terminado y reseñado, 7 días sin reclamos. Los trabajos de fundador al 0 % no cuentan. Máximo un premio de cada tipo por mes. Presupuesto mensual: 15–20 % de la comisión cobrada, con alerta por mail al admin cuando se acerca al límite.
-- Metas: 5 trabajos con clientes nuevos en el mes → $10.000; 5 recontrataciones en 90 días → $15.000; desafío de verano, 20 trabajos de diciembre a febrero → $50.000.
+- Para que un trabajo cuente: monto mínimo **$80.000** (configurable), clientes distintos con DNI verificado que no compartan dirección, teléfono ni dispositivo con el profesional, trabajo terminado y reseñado, 7 días sin reclamos. Los trabajos de fundador al 0 % no cuentan. Máximo un premio de cada tipo por mes. Presupuesto mensual: 15–20 % de la comisión cobrada, con alerta por mail al admin cuando se acerca al límite.
+- Metas: 5 trabajos con clientes nuevos en el mes → $10.000; 5 recontrataciones en 90 días → **$10.000**; desafío de verano, 20 trabajos de diciembre a febrero → **$25.000**. Son los valores de arranque: quedan en `settings` para ajustarlos después.
 - "Traé a tus clientes": link y código (por ejemplo SY-CARLOS23). Cuando el cliente invitado termina su primer trabajo con ese profesional, el profesional gana 1 trabajo sin comisión. Se cuenta cuántos clientes trae cada uno.
 - Invitar colegas: 1 mes sin comisión cuando el colega se verifica y termina su primer trabajo.
 - Logros sin plata: perfil completo (3 días destacado), primer trabajo, primera reseña 5★, "Cero cancelaciones", "Responde rápido", ranking mensual por oficio y zona, más visibilidad por subir 4 trabajos de antes y después. Pantalla "Mis metas".
 
 ### Regla de oro
-Todo lo que mueve plata (premios, cargo por retiro, 3 %, Pro, trabajos sin comisión) **se calcula en la base de datos** y queda como **movimientos de la billetera**. Nadie edita saldos a mano: las correcciones también son movimientos.
+Todo lo que mueve plata (premios, cargo por retiro, 3,5 %, Pro, trabajos sin comisión) **se calcula en la base de datos** y queda como **movimientos de la billetera**. Nadie edita saldos a mano: las correcciones también son movimientos.
 
 ### Pendiente de definir (ver respuesta del 11/12)
-- ~~Tope del 50 % por premio~~: descartado (11/12), no era una decisión del dueño. Falta revisar los montos de recontrataciones y verano, que con el mínimo de $40.000 pueden dar pérdida.
+- ~~Tope del 50 % por premio~~: descartado (11/12). Con mínimo $80.000 todas las metas dejan ganancia: clientes nuevos te quedan $18.000, recontrataciones $10.000 (con Pro, $4.000), verano ~$71.000.
 - Borrar las fotos de DNI a los 30 días contradice la decisión de **guardar todo**: por ahora se guardan.
 - Plan pago de Supabase: se posterga mientras se pueda (arranque con costo casi 0).
