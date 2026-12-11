@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head><meta charset="utf-8"><title>Cartel QR · Ferreterías</title>
+<link rel="stylesheet" href="base.css"><script src="iconos.js"></script>
+<style>
+  /* A4 vertical a 96 dpi: 794 × 1123 px. Se imprime en PDF a tamaño real. */
+  @page { size: A4; margin: 0; }
+  body { width: 794px; height: 1123px; background: #fff; }
+  .lienzo { background: #fff; display: flex; flex-direction: column; }
+  .franja { background: var(--brand); color: #fff; padding: 40px 56px 40px; }
+  .franja .logo { font-size: 40px; }
+  .franja .logo .ya { color: var(--ink); }
+  .franja .arriba { display: flex; justify-content: space-between; align-items: baseline; }
+  .franja .eslogan { font-size: 24px; margin: 0; }
+  .franja h1 { font-size: 82px; margin-top: 26px; }
+  .franja h1 em { color: var(--ink); }
+  .franja p.texto { font-size: 23px; margin-top: 16px; font-weight: 500; color: rgba(255,255,255,.95); }
+  .cuerpo { flex: 1; padding: 34px 56px 26px; display: grid; grid-template-columns: 1fr 300px; gap: 40px; align-items: start; }
+  .lista { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+  .lista li { display: flex; gap: 16px; align-items: flex-start; font-size: 19px; line-height: 1.3; }
+  .lista li .ic { width: 46px; height: 46px; border-radius: 13px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-size: 24px; flex-shrink: 0; }
+  .lista b { display: block; font-size: 22px; }
+  .qr { text-align: center; }
+  .qr .marco { border: 5px solid var(--ink); border-radius: 26px; padding: 18px; background: #fff; }
+  .qr .marco svg { width: 100%; height: auto; display: block; }
+  .qr .instr { margin-top: 14px; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .qr .instr svg { color: var(--brand); }
+  .qr .url { margin-top: 4px; font-size: 13px; color: var(--ink-3); word-break: break-all; }
+  .oficios { display: flex; flex-wrap: wrap; gap: 10px; font-size: 17px; padding: 0 56px; }
+  .oficios .chip { border-width: 1.5px; }
+  .pie { margin-top: 22px; padding: 18px 56px; border-top: 2px dashed var(--line); display: flex; justify-content: space-between; font-size: 18px; color: var(--ink-2); font-weight: 600; }
+  .pie span { display: flex; align-items: center; gap: 8px; }
+  .pie svg { color: var(--brand); }
+</style></head>
+<body><div class="lienzo">
+  <div class="franja">
+    <div class="arriba"><span class="logo"><span class="sol">solución</span><span class="ya">YA</span></span><p class="eslogan">Viví de tu oficio</p></div>
+    <h1 class="titular">¿Sos técnico?<br><em>Sumate gratis.</em></h1>
+    <p class="texto">La red de los que arreglan todo. Clientes nuevos en tu zona, sin pagar publicidad.</p>
+  </div>
+  <div class="cuerpo">
+    <ul class="lista">
+      <li><span class="ic"><i data-i="camera"></i></span><span><b>Mostrá tus trabajos</b>Fotos de antes y después en tu perfil.</span></li>
+      <li><span class="ic"><i data-i="users"></i></span><span><b>Clientes cerca tuyo</b>Te llegan pedidos de tu zona y vos elegís a cuáles te postulás.</span></li>
+      <li><span class="ic"><i data-i="shield"></i></span><span><b>Cobrá seguro</b>El cliente paga la reserva por la app antes de que vayas.</span></li>
+      <li><span class="ic"><i data-i="star"></i></span><span><b>Fundadores: 0 % comisión</b>en tus primeros trabajos si te sumás ahora.</span></li>
+    </ul>
+    <div class="qr">
+      <div class="marco" data-qr></div>
+      <div class="instr"><i data-i="scan"></i>Escaneá con la cámara</div>
+      <div class="url" data-link></div>
+    </div>
+  </div>
+  <div class="oficios" data-oficios></div>
+  <div class="pie"><span><i data-i="pin"></i><span data-zona></span></span><span>Te anotás en 30 segundos</span></div>
+</div></body></html>

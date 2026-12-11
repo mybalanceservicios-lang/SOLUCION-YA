@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head><meta charset="utf-8"><title>Historia · Fundadores</title>
+<link rel="stylesheet" href="base.css"><script src="iconos.js"></script>
+<style>
+  body { width: 1080px; height: 1920px; }
+  /* márgenes seguros de historias: 250 px arriba y abajo */
+  .lienzo { padding: 250px 80px; display: flex; flex-direction: column; }
+  .arriba { font-size: 60px; display: flex; flex-direction: column; gap: 14px; }
+  .titular { font-size: 150px; margin-top: 70px; }
+  .bajada { font-size: 44px; margin-top: 30px; }
+  .perfil { margin-top: 70px; padding: 40px; display: flex; flex-direction: column; gap: 26px; transform: rotate(-2deg); }
+  .perfil .fila { display: flex; align-items: center; gap: 28px; }
+  .perfil .avatar { width: 130px; height: 130px; font-size: 56px; }
+  .perfil h3 { font-size: 46px; font-weight: 800; letter-spacing: -.02em; display: flex; align-items: center; gap: 12px; }
+  .perfil h3 .verif { font-size: 30px; }
+  .perfil .sub { font-size: 30px; color: var(--ink-2); margin-top: 4px; }
+  .perfil .pastilla { font-size: 24px; align-self: flex-start; }
+  .datos { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--line); padding-top: 26px; text-align: center; }
+  .datos b { display: block; font-size: 52px; }
+  .datos span { font-size: 24px; color: var(--ink-3); font-weight: 600; }
+  .cta { margin-top: auto; text-align: center; }
+  .cta .boton { font-size: 48px; padding: 30px 60px; }
+  .cta p { font-size: 32px; margin-top: 26px; font-weight: 600; }
+</style></head>
+<body><div class="lienzo naranja">
+  <div class="arriba"><span class="logo"><span class="sol">solución</span><span class="ya">YA</span></span><span class="eslogan" style="font-size:34px">Viví de tu oficio</span></div>
+  <h1 class="titular">Tu trabajo<br>merece una<br><em>vidriera.</em></h1>
+  <p class="bajada">Sumate como Fundador antes del lanzamiento: perfil verificado, 0 % de comisión en tus primeros trabajos.</p>
+  <div class="perfil tarjeta">
+    <span class="pastilla"><i data-i="star"></i>Fundador</span>
+    <div class="fila">
+      <div class="avatar">TU</div>
+      <div><h3>Tu nombre <span class="verif"><i data-i="verificado"></i>Verificado</span></h3><p class="sub">Tu oficio · Tu zona</p></div>
+    </div>
+    <div class="datos">
+      <div><b class="precio">5,0</b><span class="estrellas">★★★★★</span></div>
+      <div><b class="precio">0 %</b><span>comisión</span></div>
+      <div><b class="precio">30 s</b><span>para armarlo</span></div>
+    </div>
+  </div>
+  <div class="cta">
+    <span class="boton">Sumarme gratis <i data-i="arrow"></i></span>
+    <p>Tocá el link · <span data-zona></span></p>
+  </div>
+</div></body></html>

@@ -1,0 +1,7 @@
+{
+  "name": "solucion-ya-marketing",
+  "private": true,
+  "description": "Kit de piezas gráficas y video de Solución Ya",
+  "scripts": { "build": "node build.js" },
+  "dependencies": { "qrcode": "^1.5.4" }
+}
