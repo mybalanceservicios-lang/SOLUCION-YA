@@ -1,9 +1,9 @@
 // Service worker de Solución Ya.
 // Estrategia: siempre la versión más nueva de la red (se actualiza al instante);
 // la copia guardada solo se usa si no hay conexión. Nunca se guardan datos de Supabase.
-const CACHE = "sy-v3";
+const CACHE = "sy-v4";
 const SHELL = ["./", "index.html", "registro.html", "ingresar.html", "perfil.html", "mensajes.html", "billetera.html", "chat.html",
-  "offline.html", "common.css", "common.js", "manifest.webmanifest", "icons/icon-192.png"];
+  "offline.html", "common.css", "common.js", "manifest.webmanifest", "icons/icon-192.png", "icons/favicon.svg", "brand/solucion-ya-isologo-horizontal-color.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

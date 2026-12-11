@@ -36,6 +36,7 @@ img { max-width: 100%; display: block; }
 .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; letter-spacing: -.02em; text-decoration: none; margin-right: auto; }
 .logo-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--brand); display: grid; place-items: center; color: #fff; font-size: 18px; box-shadow: 0 4px 12px rgba(255, 90, 31, .35); }
 .logo b { color: var(--brand); }
+.logo-img { height: 40px; width: auto; display: block; }
 .icon-btn { position: relative; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; font-size: 19px; cursor: pointer; text-decoration: none; }
 .icon-btn .dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); border: 2px solid var(--card); }
 .avatar-btn { padding: 0; overflow: visible; border: 0; }
@@ -164,6 +165,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); backgrou
 @media (max-width: 420px) {
   .topbar .logo { font-size: 17px; gap: 6px; }
   .topbar .logo-mark { width: 30px; height: 30px; font-size: 16px; }
+  .topbar .logo-img { height: 34px; }
   .topbar .btn.sm { padding-left: 11px; padding-right: 11px; }
 }
 

@@ -460,3 +460,43 @@ Se ganan solas con el uso de la app y se muestran en el perfil y en las publicac
 - **Servicios fijos y planes de mantenimiento (hecho):** el profesional crea servicios con precio fijo y frecuencia (una vez, semanal, cada 15 días, mensual). Se le pregunta al registrarse (paso "Trabajo fijo", con ideas según su oficio) y puede crear más desde su perfil. El cliente toca "Pedir este servicio" y se abre el chat con el precio ya puesto. Al terminar un plan, el chat ofrece "Pedir el próximo" con el mismo precio. Pendiente: recordatorios automáticos de la próxima visita.
 - **Pruebas automáticas del circuito de la plata:** `supabase/tests/circuito_plata.sql` (22 controles: reserva 15 %, comisión 7 %, cliente que repite 5 %, fundador 0 %, pago, liberación a la billetera, cada tipo de cancelación, confirmación de precio, retiros y permisos).
 - **Pendientes para después del lanzamiento:** notificaciones push (funcionan en la web instalada, Android y iPhone), perfiles públicos que aparezcan en Google, botón "Disponible ahora" (primer paso del modo urgente).
+
+## 22. Marca, comisiones, plan Pro y metas (decidido el 11/12/2026)
+
+### Marca
+- Logo: "solución" en cursiva + "YA" en mayúsculas. Eslogan: **"Viví de tu oficio"**. Colores: naranja `#FF5A1F` y azul oscuro `#14202E`.
+- Encabezado de la app: `app/brand/solucion-ya-isologo-horizontal-color.svg` (en fondo oscuro, la versión `-negativo`). Login y landing: versión con eslogan.
+- Íconos de la app instalable en `app/icons/` (favicon.ico y favicon.svg con el "YA" mini, icon-192, icon-512, maskable-512, apple-touch-icon-180).
+- Kit completo (todas las variantes SVG, fuentes Kaushan Script y Outfit con su licencia OFL, íconos de tiendas y adaptativos de Android) en `assets/marca/`. Los logos ya traen las letras convertidas en trazos, así que por ahora no hace falta cargar Kaushan en la web.
+
+### Comisión al profesional (sale de la seña)
+| Caso | Comisión |
+|---|---|
+| Fundador, primeros 3 trabajos | 0 % |
+| Cliente nuevo | 7 % |
+| Cliente que repite con el mismo profesional | 5 % |
+| Cliente que repite y el profesional es Pro | **3 %** |
+- Se calcula en la base (`prepare_booking`), nunca en la app. Cada reserva guarda **el motivo** de la tasa que se le aplicó.
+
+### Plan Pro
+- Precio **$9.900 por mes**. Lanzamiento: **$4.900 los primeros 3 meses**. **Fundadores: 6 meses gratis.** Todo configurable en `settings`.
+- Se paga por transferencia con **comprobante obligatorio**; lo activa el admin. Vence por mes y avisa antes del vencimiento. Se vende desde la web, no dentro de las apps de las tiendas.
+- Beneficios: recuadro destacado con 🔥 y etiqueta "Pro" (feed, propuestas y perfil); sube en el orden **solo con buena reputación** (promedio ≥ 4,3, o "Nuevo" sin reseñas negativas); 3 % con clientes que repiten; postulaciones ilimitadas (el plan gratis tiene un tope mensual configurable, por ejemplo 10); estadísticas de visitas al perfil, postulaciones enviadas y cuántas se convirtieron en reservas.
+- El orden del feed y de las propuestas combina nivel + puntaje de reputación + zona + Pro.
+
+### Metas y premios
+- Los premios entran a la billetera como movimiento `premio`, **pendientes** hasta 7 días sin reclamos; después quedan disponibles.
+- **Cargo por retiro: $600** (`withdrawal_fee`). Se muestra antes de confirmar y queda como movimiento de la billetera.
+- Para que un trabajo cuente: monto mínimo $40.000 (configurable), clientes distintos con DNI verificado que no compartan dirección, teléfono ni dispositivo con el profesional, trabajo terminado y reseñado, 7 días sin reclamos. Los trabajos de fundador al 0 % no cuentan. Máximo un premio de cada tipo por mes. Tope por premio: 50 % de la comisión que generaron esos trabajos. Presupuesto mensual: 15–20 % de la comisión cobrada, con alerta por mail al admin cuando se acerca al límite.
+- Metas: 5 trabajos con clientes nuevos en el mes → $10.000; 5 recontrataciones en 90 días → $15.000; desafío de verano, 20 trabajos de diciembre a febrero → $50.000.
+- "Traé a tus clientes": link y código (por ejemplo SY-CARLOS23). Cuando el cliente invitado termina su primer trabajo con ese profesional, el profesional gana 1 trabajo sin comisión. Se cuenta cuántos clientes trae cada uno.
+- Invitar colegas: 1 mes sin comisión cuando el colega se verifica y termina su primer trabajo.
+- Logros sin plata: perfil completo (3 días destacado), primer trabajo, primera reseña 5★, "Cero cancelaciones", "Responde rápido", ranking mensual por oficio y zona, más visibilidad por subir 4 trabajos de antes y después. Pantalla "Mis metas".
+
+### Regla de oro
+Todo lo que mueve plata (premios, cargo por retiro, 3 %, Pro, trabajos sin comisión) **se calcula en la base de datos** y queda como **movimientos de la billetera**. Nadie edita saldos a mano: las correcciones también son movimientos.
+
+### Pendiente de definir (ver respuesta del 11/12)
+- Con el tope del 50 %, las metas no cierran con el monto mínimo (ver sección "Números" en la respuesta). Hay que subir el mínimo, bajar los premios o sacar el tope para esas metas.
+- Borrar las fotos de DNI a los 30 días contradice la decisión de **guardar todo**: por ahora se guardan.
+- Plan pago de Supabase: se posterga mientras se pueda (arranque con costo casi 0).

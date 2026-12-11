@@ -251,7 +251,7 @@ function renderTopbar() {
     '<em class="badge brand">Pendiente</em>';
   bar.innerHTML = `
     <div class="topbar-inner">
-      <a class="logo" href="index.html" aria-label="Solución Ya, inicio"><span class="logo-mark" aria-hidden="true"><i data-ic=wrench></i></span><span>Solución <b>Ya</b></span></a>
+      <a class="logo" href="index.html" aria-label="Solución Ya, inicio"><img class="logo-img" src="brand/solucion-ya-isologo-horizontal-color.svg" alt="solución YA" width="121" height="40" /></a>
       ${ME ? `
         <a class="icon-btn" href="mensajes.html" id="msgBtn" aria-label="Mensajes" title="Mensajes"><i data-ic=message-circle></i></a>
         <button class="icon-btn avatar-btn" id="meBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Mi cuenta">${avatarHtml(p || {}, 38)}</button>

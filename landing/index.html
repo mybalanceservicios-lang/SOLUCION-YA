@@ -8,6 +8,9 @@
   <meta property="og:title" content="Solución Ya · Sumate gratis como Fundador" />
   <meta property="og:description" content="La red social de los oficios. Clientes en tu zona, reserva asegurada y solo 7 % de comisión." />
   <meta name="theme-color" content="#FF5A1F" />
+  <link rel="icon" href="icons/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -58,6 +61,8 @@
       box-shadow: 0 4px 12px rgba(255, 90, 31, .35);
     }
     .logo b { color: var(--brand); }
+    .logo-img { height: 48px; width: auto; display: block; }
+    @media (max-width: 420px) { .logo-img { height: 40px; } }
     .zone-pill {
       font-size: 13px; font-weight: 600; color: var(--ink-2);
       background: var(--card); border: 1px solid var(--line);
@@ -224,9 +229,8 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="logo" href="#" aria-label="Solución Ya">
-        <span class="logo-mark" aria-hidden="true">🔧</span>
-        <span>Solución <b>Ya</b></span>
+      <a class="logo" href="#" aria-label="Solución Ya · Viví de tu oficio">
+        <img class="logo-img" src="brand/solucion-ya-isologo-horizontal-eslogan-color.svg" alt="solución YA · Viví de tu oficio" height="48" />
       </a>
       <span class="zone-pill">📍 CABA y Zona Norte</span>
     </div>
