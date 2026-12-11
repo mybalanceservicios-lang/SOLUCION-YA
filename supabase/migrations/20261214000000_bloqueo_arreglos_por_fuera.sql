@@ -43,6 +43,8 @@ begin
     return 'fuera_de_la_app';
   end if;
   -- pasar el contacto o mudar la charla a otro lado
+  -- cualquier @ (usuario de redes o mail)
+  if position('@' in s) > 0 then return 'contacto'; end if;
   if s ~ '\m(te paso|paso|pasame|mandame|dame|me das|tenes|agendate|agendame|anota|anotate|guarda|guardate) (mi|tu|el mio|el tuyo) (numero|nro|num|cel|celu|celular|telefono|tel|mail|email|correo|contacto)\M'
      or s ~ '\m(whatsapp|wsp|wpp|whats|watsap|guasap|wasap|telegram|messenger)\M'
      or s ~ '\m(por|al|a mi|x) (ig|insta|instagram|face|facebook|mail|email|correo|signal)\M'
