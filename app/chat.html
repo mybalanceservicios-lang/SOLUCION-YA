@@ -476,7 +476,7 @@
           <p>Reservó el <b>${esc(fmtWhen(b.scheduled_for))}</b> por <b class="num">${money(b.amount)}</b>.</p>
           <p class="small muted">¿Es el precio que acordaron en el chat? Si no lo es, ponés el correcto y le avisamos para que vuelva a reservar.</p>
           <div class="acts"><button class="btn" data-a="priceok"><i data-ic=circle-check></i> Sí, es correcto</button><button class="btn ghost" data-a="priceno">No, es otro precio</button></div>`;
-      const adv = b.fee_waived ? b.deposit_amount : b.deposit_amount - b.worker_fee;
+      const adv = b.deposit_amount - Number(b.worker_fee || 0);
       switch (b.status) {
         case "pending_payment":
           return `<h3><i data-ic=clock></i> ${esc(name)} reservó: falta el pago</h3><p>${kindTxt} el <b>${esc(fmtWhen(b.scheduled_for))}</b> por <b class="num">${money(b.amount)}</b>. Te avisamos cuando se acredite la reserva.</p>
@@ -484,7 +484,7 @@
         case "paid":
           return `<h3><i data-ic=calendar></i> ${kindTxt} confirmado</h3><p><b>${esc(fmtWhen(b.scheduled_for))}</b>${job().zone ? " · " + esc(shortZone(job().zone)) : ""}</p>
             ${addrBlock(false)}
-            <div class="kv"><b>Total</b><span class="num">${money(b.amount)}</span>${b.kind === "job" ? `<b>Te paga en mano</b><span class="num">${money(b.balance_in_person)}</span>` : ""}<b>A tu billetera al terminar</b><span class="num">${money(adv)}</span></div>
+            <div class="kv"><b>Total</b><span class="num">${money(b.amount)}</span>${b.kind === "job" ? `<b>Te paga en mano</b><span class="num">${money(b.balance_in_person)}</span>` : ""}<b>A tu billetera al terminar</b><span class="num">${money(adv)}</span>${b.fee_reason ? `<b>Comisión</b><span>${esc(feeLabel(b))}</span>` : ""}</div>
             <div class="acts"><button class="btn" data-a="complete"><i data-ic=camera></i> ${b.kind === "job" ? "Completar trabajo" : "Terminé la visita"}</button><button class="btn ghost sm" data-a="cancel">Cancelar</button></div>`;
         case "done_by_worker":
           return `<h3><i data-ic=clock></i> Esperando la reseña de ${esc(name)}</h3><p>Si no responde, se libera solo el ${esc(fmtWhen(b.auto_release_at))} y te acreditamos ${money(adv)}.</p>`;

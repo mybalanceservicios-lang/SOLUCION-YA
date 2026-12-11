@@ -4,7 +4,7 @@
 -- Crea usuarios y reservas de prueba, revisa cada número y al final DESHACE TODO
 -- (termina siempre con un error a propósito que muestra el resultado, así no queda nada guardado).
 --
--- El resultado aparece como:  RESULTADO: 22 OK, 0 FALLAS | ...detalle...
+-- El resultado aparece como:  RESULTADO: 38 OK, 0 FALLAS | ...detalle...
 -- Si alguna línea dice FALLA, algo que mueve plata se rompió: no publicar hasta arreglarlo.
 
 do $test$
@@ -37,9 +37,9 @@ begin
   grant select on t_apps to authenticated;
   declare k text; jid uuid; aid uuid;
   begin
-    foreach k in array array['w1','w2','w3','f1','w5','w6','w7','w8'] loop
+    foreach k in array array['w1','w2','w3','f1','w5','w6','w7','w8','w9','w10','w11','w12','w13','w14'] loop
       insert into public.jobs (client_id, trade_id, title, description, zone)
-      values (case when k in ('w3', 'w6', 'w7') then c2 else c end, tr, 'Prueba ' || k, 'x', 'Palermo') returning id into jid;
+      values (case when k in ('w3', 'w6', 'w7', 'w11', 'w12', 'w13', 'w14') then c2 else c end, tr, 'Prueba ' || k, 'x', 'Palermo') returning id into jid;
       insert into public.applications (job_id, worker_id, initial_quote, quote_type, message)
       values (jid, case when k = 'f1' then f else w end, 100000, 'fixed', 'prueba') returning id into aid;
       insert into t_apps values (k, aid);
@@ -147,6 +147,90 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
   begin perform public.admin_adjust_wallet(c, 99999, 'trampa'); bad := bad + 1; log := log || 'FALLA cliente ajustó billetera | ';
   exception when others then ok := ok + 1; end;
+
+
+  -- ---------------------------------------------------------------- 8) Plan Pro: 3,5 % solo con clientes que repiten
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+  update public.profiles set pro_until = now() + interval '30 days' where id = w;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  b := public.create_booking((select app from t_apps where who = 'w9'), 100000, now() + interval '5 days', 'job');
+  if b.fee_reason = 'repite_pro' and b.worker_fee = 3500 and b.worker_advance = 11500 then ok := ok + 1;
+  else bad := bad + 1; log := log || 'FALLA Pro repite 3,5 % (' || b.fee_reason || ' ' || b.worker_fee || ') | '; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', c2, 'role', 'authenticated')::text, true);
+  b := public.create_booking((select app from t_apps where who = 'w11'), 100000, now() + interval '5 days', 'job');
+  if b.fee_reason = 'nuevo' and b.worker_fee = 7000 then ok := ok + 1; else bad := bad + 1; log := log || 'FALLA Pro con cliente nuevo debe ser 7 % (' || b.worker_fee || ') | '; end if;
+  -- Pro vencido: vuelve al 5 %
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+  update public.profiles set pro_until = now() - interval '1 day' where id = w;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  b := public.create_booking((select app from t_apps where who = 'w10'), 100000, now() + interval '5 days', 'job');
+  if b.fee_reason = 'repite' and b.worker_fee = 5000 then ok := ok + 1; else bad := bad + 1; log := log || 'FALLA Pro vencido debe ser 5 % (' || b.worker_fee || ') | '; end if;
+  -- el profesional no puede darse Pro ni beneficios a sí mismo
+  perform set_config('request.jwt.claims', json_build_object('sub', w, 'role', 'authenticated')::text, true);
+  update public.profiles set pro_until = now() + interval '1 year', bonus_free_jobs = 50, fee_free_until = now() + interval '1 year' where id = w;
+  perform set_config('role', 'postgres', true);
+  if (select pro_until < now() and bonus_free_jobs = 0 and fee_free_until is null from public.profiles where id = w) then ok := ok + 1;
+  else bad := bad + 1; log := log || 'FALLA el profesional se dio beneficios solo | '; end if;
+
+  -- ---------------------------------------------------------------- 9) Trabajo sin comisión ganado y mes sin comisión
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+  update public.profiles set bonus_free_jobs = 1 where id = w;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', c2, 'role', 'authenticated')::text, true);
+  b := public.create_booking((select app from t_apps where who = 'w12'), 100000, now() + interval '5 days', 'job');
+  bid := b.id;
+  if b.fee_reason = 'trabajo_gratis' and b.worker_fee = 0 and b.worker_advance = 15000 then ok := ok + 1;
+  else bad := bad + 1; log := log || 'FALLA trabajo gratis 0 % (' || b.fee_reason || ' ' || b.worker_fee || ') | '; end if;
+  b := public.create_booking((select app from t_apps where who = 'w13'), 100000, now() + interval '5 days', 'job');
+  if b.fee_reason = 'nuevo' and b.worker_fee = 7000 then ok := ok + 1; else bad := bad + 1; log := log || 'FALLA el trabajo gratis se usó dos veces | '; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+  update public.bookings set status = 'paid' where id = bid;
+  update public.bookings set status = 'released' where id = bid;
+  perform set_config('role', 'postgres', true);
+  if (select bonus_free_jobs from public.profiles where id = w) = 0 then ok := ok + 1; else bad := bad + 1; log := log || 'FALLA no se descontó el trabajo gratis | '; end if;
+  update public.profiles set fee_free_until = now() + interval '30 days' where id = w;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', c2, 'role', 'authenticated')::text, true);
+  b := public.create_booking((select app from t_apps where who = 'w14'), 100000, now() + interval '5 days', 'job');
+  if b.fee_reason = 'mes_gratis' and b.worker_fee = 0 then ok := ok + 1; else bad := bad + 1; log := log || 'FALLA mes sin comisión (' || b.fee_reason || ') | '; end if;
+
+  -- ---------------------------------------------------------------- 10) Retiro con cargo de $600
+  -- saldo: 8.000 (w1) + 8.000 (compensación w7) + 15.000 (trabajo gratis w12) = 31.000
+  perform set_config('role', 'postgres', true);
+  insert into public.payout_accounts (worker_id, cbu_alias, holder_name) values (w, 'prueba.alias', 'Profesional Prueba')
+    on conflict (worker_id) do nothing;
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', w, 'role', 'authenticated')::text, true);
+  if public.wallet_balance(w) = 31000 then ok := ok + 1; else bad := bad + 1; log := log || 'FALLA saldo antes del retiro (' || public.wallet_balance(w) || ') | '; end if;
+  declare wd public.withdrawals;
+  begin
+    wd := public.request_withdrawal(20000);
+    if wd.amount = 19400 and wd.fee = 600 then ok := ok + 1; else bad := bad + 1; log := log || 'FALLA retiro: transferir 19.400 (' || wd.amount || ') | '; end if;
+    if public.wallet_balance(w) = 11000 then ok := ok + 1; else bad := bad + 1; log := log || 'FALLA saldo tras retiro (' || public.wallet_balance(w) || ') | '; end if;
+    if (select count(*) from public.wallet_entries where withdrawal_id = wd.id and kind = 'withdrawal_fee' and amount = -600) = 1 then ok := ok + 1;
+    else bad := bad + 1; log := log || 'FALLA el cargo no quedó como movimiento | '; end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+    perform public.admin_process_withdrawal(wd.id, 'rejected', 'prueba');
+    if public.wallet_balance(w) = 31000 then ok := ok + 1; else bad := bad + 1; log := log || 'FALLA rechazo no devolvió retiro + cargo (' || public.wallet_balance(w) || ') | '; end if;
+  end;
+
+  -- ---------------------------------------------------------------- 11) Premio pendiente: no se puede retirar antes de tiempo
+  perform set_config('role', 'postgres', true);
+  insert into public.wallet_entries (worker_id, amount, kind, note, available_at)
+  values (w, 10000, 'premio', 'Premio de prueba', now() + interval '7 days');
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', w, 'role', 'authenticated')::text, true);
+  if public.wallet_balance(w) = 31000 and public.wallet_pending(w) = 10000 then ok := ok + 1;
+  else bad := bad + 1; log := log || 'FALLA premio pendiente contado como disponible | '; end if;
+  begin perform public.request_withdrawal(35000); bad := bad + 1; log := log || 'FALLA se retiró un premio pendiente | ';
+  exception when others then ok := ok + 1; end;
+  -- otro no ve la billetera ajena
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  if public.wallet_balance(w) = 0 and public.wallet_pending(w) = 0 then ok := ok + 1; else bad := bad + 1; log := log || 'FALLA un cliente ve la billetera ajena | '; end if;
 
   raise exception 'RESULTADO: % OK, % FALLAS | %', ok, bad, coalesce(nullif(log, ''), 'todo bien');
 end $test$;

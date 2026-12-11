@@ -493,6 +493,13 @@ Se ganan solas con el uso de la app y se muestran en el perfil y en las publicac
 - Invitar colegas: 1 mes sin comisión cuando el colega se verifica y termina su primer trabajo.
 - Logros sin plata: perfil completo (3 días destacado), primer trabajo, primera reseña 5★, "Cero cancelaciones", "Responde rápido", ranking mensual por oficio y zona, más visibilidad por subir 4 trabajos de antes y después. Pantalla "Mis metas".
 
+### Implementado (11/12)
+- Comisión 3,5 % (Pro con cliente que repite), trabajos sin comisión ganados (`bonus_free_jobs`) y mes sin comisión (`fee_free_until`): en `prepare_booking`; cada reserva guarda `fee_reason` y `fee_rate`.
+- Cargo por retiro de $600: el profesional elige cuánto sacar del saldo y le transferimos eso menos $600. Queda como movimiento `withdrawal_fee`; si el retiro se rechaza, vuelve todo.
+- Billetera con saldo **disponible** y **pendiente** (`available_at`), lista para los premios.
+- Tests: `supabase/tests/circuito_plata.sql`, 38 chequeos OK.
+- Falta: alta de Pro con comprobante, tope de postulaciones, orden del feed, metas y premios automáticos, códigos de invitación.
+
 ### Regla de oro
 Todo lo que mueve plata (premios, cargo por retiro, 3,5 %, Pro, trabajos sin comisión) **se calcula en la base de datos** y queda como **movimientos de la billetera**. Nadie edita saldos a mano: las correcciones también son movimientos.
 

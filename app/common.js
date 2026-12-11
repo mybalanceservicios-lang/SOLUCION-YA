@@ -462,6 +462,13 @@ function openModal(title, bodyHtml) {
 
 // ---------- Servicios fijos / planes de mantenimiento ----------
 const FREQS = { unica: "Una vez", semanal: "Semanal", quincenal: "Cada 15 días", mensual: "Mensual" };
+// Comisión de cada reserva: la calcula la base (prepare_booking), acá solo se muestra
+const FEE_REASONS = { fundador: "Fundador", trabajo_gratis: "Trabajo sin comisión", mes_gratis: "Mes sin comisión", repite_pro: "Cliente que repite · Pro", repite: "Cliente que repite", nuevo: "Cliente nuevo" };
+function feeLabel(b) {
+  if (!b || !b.fee_reason) return "";
+  const pct = (Number(b.fee_rate || 0) * 100).toLocaleString("es-AR", { maximumFractionDigits: 1 });
+  return `${FEE_REASONS[b.fee_reason] || b.fee_reason} · ${pct} %`;
+}
 const SERVICE_IDEAS = {
   "piletero": [["Mantenimiento de pileta", "mensual", "Limpieza de fondo y paredes, control de cloro y pH, limpieza de filtro."], ["Puesta en marcha de pileta", "unica", "Tratamiento del agua verde, limpieza completa y arranque del filtro."]],
   "jardinero": [["Corte de pasto y bordes", "quincenal", "Corte, bordeado y retiro de pasto."], ["Mantenimiento de jardín", "mensual", "Corte, poda liviana y limpieza de canteros."]],

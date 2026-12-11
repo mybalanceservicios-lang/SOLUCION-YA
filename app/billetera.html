@@ -22,6 +22,9 @@
     .bal small { opacity: .75; font-weight: 600; }
     .bal .amt { font-family: "Space Grotesk", sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -1px; margin: 2px 0 14px; font-variant-numeric: tabular-nums; }
     .bal .btn { background: var(--brand); }
+    .mv .num { white-space: nowrap; }
+    .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 14px; margin: 4px 0 2px; padding: 10px 12px; background: var(--field); border: 1px solid var(--line); border-radius: 12px; }
+    .kv span { text-align: right; }
     .pending { margin-top: 12px; background: rgba(255,255,255,.1); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
     .sec-title { font-size: 16px; margin: 22px 0 8px; display: flex; gap: 8px; align-items: center; }
     .mv { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; align-items: center; }
@@ -40,22 +43,23 @@
   <script src="common.js"></script>
   <script>
     const main = $("#main");
-    let MIN = 10000, account = null, balance = 0, openW = null;
+    let MIN = 10000, FEE = 600, account = null, balance = 0, pending = 0, openW = null;
 
-    const KIND = { earning: "Trabajo terminado", compensation: "Compensación por cancelación", withdrawal: "Retiro", withdrawal_reversal: "Retiro devuelto", adjustment: "Ajuste" };
+    const KIND = { earning: "Trabajo terminado", compensation: "Compensación por cancelación", withdrawal: "Retiro", withdrawal_reversal: "Retiro devuelto", adjustment: "Ajuste", withdrawal_fee: "Cargo por retiro", withdrawal_fee_reversal: "Cargo por retiro devuelto", premio: "Premio" };
     const dueText = (iso) => new Date(iso).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "numeric" });
 
     async function load() {
       const uid = ME.user.id;
-      const [b, mv, acc, wd, st] = await Promise.all([
+      const [b, pe, mv, acc, wd, st] = await Promise.all([
         sb.rpc("wallet_balance", { p_worker: uid }),
-        sb.from("wallet_entries").select("amount,kind,note,created_at,booking:bookings(job:jobs(title))").eq("worker_id", uid).order("created_at", { ascending: false }).limit(50),
+        sb.rpc("wallet_pending", { p_worker: uid }),
+        sb.from("wallet_entries").select("amount,kind,note,created_at,available_at,booking:bookings(job:jobs(title))").eq("worker_id", uid).order("created_at", { ascending: false }).limit(50),
         sb.from("payout_accounts").select("*").eq("worker_id", uid).maybeSingle(),
         sb.from("withdrawals").select("*").eq("worker_id", uid).eq("status", "requested").maybeSingle(),
-        sb.from("settings").select("key,value").in("key", ["min_withdrawal", "deposit_rate", "worker_fee_rate"])
+        sb.from("settings").select("key,value").in("key", ["min_withdrawal", "deposit_rate", "worker_fee_rate", "withdrawal_fee"])
       ]);
       const S = Object.fromEntries((st.data || []).map((r) => [r.key, Number(r.value)]));
-      MIN = S.min_withdrawal || 10000;
+      MIN = S.min_withdrawal || 10000; FEE = S.withdrawal_fee ?? 600; pending = Number(pe.data || 0);
       balance = Number(b.data || 0); account = acc.data; openW = wd.data;
       const advPct = Math.round(((S.deposit_rate || .15) - (S.worker_fee_rate || .07)) * 100);
       const p = ME.profile;
@@ -64,8 +68,9 @@
         <div class="bal">
           <small>Saldo disponible</small>
           <div class="amt">${money(balance)}</div>
+          ${pending > 0 ? `<div class="small" style="opacity:.85;margin:-4px 0 10px"><i data-ic=clock></i> Pendiente: <b class="num">${money(pending)}</b> (premios que se liberan a los 7 días)</div>` : ""}
           <button class="btn" id="wBtn" ${openW ? "disabled" : ""}><i data-ic=arrow-down-to-line></i> Retirar</button>
-          ${openW ? `<div class="pending"><i data-ic=clock></i> Pediste retirar <b class="num">${money(openW.amount)}</b> a ${esc(openW.cbu_alias)}. Te lo transferimos antes del ${esc(dueText(openW.due_at))}.</div>` : ""}
+          ${openW ? `<div class="pending"><i data-ic=clock></i> Te vamos a transferir <b class="num">${money(openW.amount)}</b> a ${esc(openW.cbu_alias)}. Te lo transferimos antes del ${esc(dueText(openW.due_at))}.</div>` : ""}
         </div>
 
         <h2 class="sec-title"><i data-ic=landmark></i> Dónde te transferimos</h2>
@@ -81,7 +86,7 @@
         <h2 class="sec-title"><i data-ic=info></i> Cómo funciona</h2>
         <div class="card rules">
           <div><i data-ic=circle-dollar-sign></i><span>Cuando terminás un trabajo, se te acredita el <b>adelanto de la reserva</b> (${advPct} % del presupuesto${p && p.is_founder ? ", o el 15 % entero en tus trabajos de Fundador" : ""}). El resto te lo paga el cliente en mano.</span></div>
-          <div><i data-ic=arrow-down-to-line></i><span>Retiro mínimo: <b>${money(MIN)}</b>.</span></div>
+          <div><i data-ic=arrow-down-to-line></i><span>Retiro mínimo: <b>${money(MIN)}</b>. Cada retiro tiene un cargo de <b>${money(FEE)}</b>.</span></div>
           <div><i data-ic=clock></i><span>Los retiros se pagan en <b>48 horas hábiles</b>.</span></div>
           <div><i data-ic=shield-check></i><span>La cuenta tiene que estar <b>a tu nombre</b>, igual que en tu DNI verificado.</span></div>
           <div><i data-ic=lock></i><span>Acá solo entra plata ganada con trabajos por la app. No se puede cargar dinero.</span></div>
@@ -89,7 +94,7 @@
 
         <h2 class="sec-title"><i data-ic=history></i> Movimientos</h2>
         <div class="card">${(mv.data || []).map((e) => `
-          <div class="mv"><div><b>${esc(KIND[e.kind] || e.kind)}</b><div class="small">${esc((e.booking && e.booking.job && e.booking.job.title) || e.note || "")} · ${timeAgo(e.created_at)}</div></div>
+          <div class="mv"><div><b>${esc(KIND[e.kind] || e.kind)}</b><div class="small">${esc((e.booking && e.booking.job && e.booking.job.title) || e.note || "")} · ${timeAgo(e.created_at)}${new Date(e.available_at) > new Date() ? " · se libera el " + esc(dueText(e.available_at)) : ""}</div></div>
           <b class="num ${e.amount > 0 ? "pos" : "neg"}">${e.amount > 0 ? "+" : "−"}${money(Math.abs(e.amount))}</b></div>`).join("")
           || '<div class="empty" style="padding:22px"><b>Todavía no tenés movimientos.</b><p class="small">Cuando termines tu primer trabajo por la app, el adelanto aparece acá.</p></div>'}</div>`;
 
@@ -116,14 +121,21 @@
           <label class="f">¿Cuánto querés retirar?
             <div class="phone"><span>$</span><input id="wAmt" class="num" inputmode="numeric" value="${Math.floor(balance)}"></div>
             <span class="hint">Mínimo ${money(MIN)} · Disponible ${money(balance)}</span></label>
+          <div class="kv" id="wCalc"></div>
           <p class="small muted">Te lo transferimos a <b>${esc(account.cbu_alias)}</b> (${esc(account.holder_name)}) en 48 horas hábiles.</p>
           <button class="btn block" type="submit">Pedir retiro</button>
         </form>`);
+      const calc = () => {
+        const v = Number($("#wAmt", m.el).value.replace(/\D/g, "")) || 0;
+        $("#wCalc", m.el).innerHTML = `<b>Sacás de tu saldo</b><span class="num">${money(v)}</span><b>Cargo por retiro</b><span class="num">−${money(FEE)}</span><b>Te transferimos</b><span class="num"><b>${money(Math.max(v - FEE, 0))}</b></span>`;
+      };
+      $("#wAmt", m.el).addEventListener("input", calc); calc();
       $("#wForm", m.el).addEventListener("submit", async (e) => {
         e.preventDefault();
         const amt = Number($("#wAmt", m.el).value.replace(/\D/g, ""));
         if (amt < MIN) return toast(`El mínimo es ${money(MIN)}`);
         if (amt > balance) return toast("No tenés tanto saldo");
+        if (amt <= FEE) return toast(`El monto tiene que superar el cargo de ${money(FEE)}`);
         const btn = $("button[type=submit]", m.el); btn.disabled = true;
         const { error } = await sb.rpc("request_withdrawal", { p_amount: amt });
         btn.disabled = false;
