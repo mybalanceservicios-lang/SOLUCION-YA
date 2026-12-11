@@ -393,7 +393,7 @@
       const mini = [pr.value ? money(pr.value) : null, whenTxt].filter(Boolean).join(" · ") || "Precio y día a coordinar";
       return `<div class="ticket${TK_MIN ? " min" : ""}">
         <div class="tk-head" ${TK_MIN ? 'data-a="tktoggle"' : ""}><i data-ic=receipt></i> <b>Ticket del trabajo</b><span class="tk-live">en vivo</span><span class="tk-open">Ver <i data-ic=chevron-down></i></span></div>
-        <div class="tk-mini"><b class="num" data-a="tktoggle">${esc(mini)}</b>${forClient ? `<button class="btn" data-a="book" data-kind="${visit ? "diagnosis" : "job"}">Reservar</button>` : ""}</div>
+        <div class="tk-mini"><b class="num" data-a="tktoggle">${esc(mini)}</b></div>
         <div class="tk-rows">
           <div><span>Trabajo</span><b>${esc(job().title)}${visit ? ' <span class="badge diag">Diagnóstico</span>' : ""}</b></div>
           <div><span>${forClient ? "Profesional" : "Cliente"}</span><b>${esc(other.full_name || "")}</b></div>
