@@ -72,3 +72,44 @@ Un profesional que hace 3 trabajos en el mes no llega a ninguna meta: te deja 3 
 2. ¿Comisión base 10 %, que repite 7 %, que repite con Pro 5 %?
 3. ¿Escalera del mes: 5 trabajos → próximos 5 al 7 %; 10 trabajos → $10.000 + próximos 2 al 7 %?
 4. ¿Se mantienen recontrataciones ($10.000) y verano ($25.000)?
+
+---
+
+# Versión 2 (12/12/2026): niveles por trabajos hechos
+
+## Reglas base propuestas por el dueño
+- **Arranque:** todos los trabajos al **10 %**.
+- **Afianzado:** al completar **10 trabajos** por la app, baja **para siempre al 7 %**.
+- **Racha:** ya en 7 %, cada **10 trabajos más** → los **próximos 3 trabajos al 5 %**.
+
+## Escenarios (trabajos de $80.000)
+
+| Situación | Comisión que te queda | Hoy (7 % fijo) |
+|---|---|---|
+| Nuevo, hace 5 trabajos en el mes (10 %) | 5 × $8.000 = **$40.000** | $28.000 |
+| Nuevo, hace 5 trabajos y cobra premio de $10.000 | $40.000 − $10.000 = **$30.000** | — |
+| Llega a sus primeros 10 trabajos (10 %) | 10 × $8.000 = **$80.000** | $56.000 |
+| Afianzado (7 %), 10 trabajos en el mes | 10 × $5.600 = **$56.000** | $56.000 |
+| Afianzado: sus 3 trabajos de racha al 5 % | 3 × $4.000 = $12.000 (te cuesta $4.800) | — |
+| 5 recontrataciones al 10 % + premio $10.000 | $40.000 − $10.000 = **$30.000** | — |
+| 5 recontrataciones al 7 % + premio $10.000 | $28.000 − $10.000 = **$18.000** | — |
+| Verano: nuevo que hace 20 trabajos + premio $25.000 | 10 × $8.000 + 10 × $5.600 − $25.000 = **$111.000** | $112.000 sin premio |
+
+Ciclo de un afianzado: 10 trabajos al 7 % + 3 al 5 % = $68.000 en 13 trabajos (6,5 % efectivo).
+
+## Ideas de premios (para elegir)
+1. **Afianzado:** 10 trabajos → 7 % para siempre.
+2. **Racha:** en 7 %, cada 10 trabajos más → próximos 3 al 5 %.
+3. **Arranque del mes:** 5 trabajos con clientes nuevos en el mes → $10.000.
+4. **Cliente fiel:** 5 recontrataciones en 90 días → $10.000.
+5. **Verano:** 20 trabajos de diciembre a febrero → $25.000.
+6. **Traé a tu cliente:** cliente nuevo que el profesional trae a la app → ese primer trabajo al 0 %.
+7. **Invitá a un colega:** cuando el colega se verifica y hace 3 trabajos → tus próximos 3 trabajos al 5 %.
+8. **5 estrellas seguidas:** 5 reseñas de 5★ seguidas → el próximo trabajo al 5 %.
+9. **Cero cancelaciones:** 3 meses sin cancelar → insignia en el perfil + aparece más arriba (sin plata).
+10. **Mejor del mes por oficio y zona:** destacado en la portada 1 semana + 1 mes de Pro gratis.
+
+## Pendiente de definir
+- ¿El cliente que repite sigue teniendo descuento aparte del nivel?
+- ¿Qué da el Pro en este esquema?
+- ¿El 7 % es para siempre aunque deje de trabajar meses, o se mantiene con al menos 1 trabajo cada 90 días?
